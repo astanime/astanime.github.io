@@ -3710,6 +3710,35 @@ if(!window.mqtt)setTimeout(()=>{if(!window.mqtt&&!role){errMsg='Non riesco a car
 window.__asta={get st(){return st},end,judgePrompt,doAct,spin,broadcast,dbPool,lvAt,dbLoadImgs,imgsOf,storeGame,gamesIdx,downloadGame,loadGame,dbImg,DB,simScore};
 render();
 handleHash();
+const BUILD='2026-12-07c';
+/* Avviso di aggiornamento: guarda se sul sito c'e' una versione piu' nuova; mai durante un'asta */
+(function(){
+  if(!/^https?:$/.test(location.protocol))return;
+  let found=false,bar=null;
+  const quiet=()=>{try{return !st||!st.phase||st.phase==='lobby'||st.phase==='end'}catch(e){return true}};
+  const show=()=>{
+    if(!found)return;
+    if(!quiet()){if(bar){bar.remove();bar=null}return}
+    if(bar)return;
+    bar=document.createElement('div');
+    bar.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:99999;background:#1d2233;color:#fff;border:1px solid #ffd166;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;font:600 14px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:92vw';
+    const t=document.createElement('span');t.textContent="C'è un aggiornamento del gioco";
+    const b=document.createElement('button');b.textContent='Aggiorna';
+    b.style.cssText='background:#ffd166;color:#1d2233;border:0;border-radius:10px;padding:8px 14px;font:700 14px system-ui,sans-serif;cursor:pointer';
+    b.onclick=()=>{b.disabled=true;b.textContent='Carico…';const go=()=>location.replace(location.pathname+'?v='+Date.now()+location.hash);
+      try{fetch(location.pathname,{cache:'reload'}).then(go,go)}catch(e){go()}};
+    bar.append(t,b);document.body.append(bar);
+  };
+  const check=()=>{
+    if(found||document.hidden)return;
+    fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(x=>{
+      const m=/const BUILD='([^']+)'/.exec(x);if(m&&m[1]!==BUILD){found=true;show()}
+    }).catch(()=>{});
+  };
+  setTimeout(check,4000);setInterval(check,5*60*1000);setInterval(show,3000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+  window.__upd={check,get found(){return found}};
+})();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 setTimeout(()=>{if(window.fetch){preload();if(!role)render()}},300);
 }
