@@ -260,6 +260,9 @@ details.sec[open] summary b::before{transform:rotate(45deg) translate(-2px,-2px)
 .byLine{display:flex;justify-content:center;margin-top:10px}
 .byLine span{font-size:13px;color:var(--soft);padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line)}
 /* tabellone offerte */
+.calcR{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03);margin-top:6px}.calcR.win{background:rgba(255,200,61,.12);outline:1px solid rgba(255,200,61,.4)}.calcR>div{flex:1;min-width:0;display:flex;flex-direction:column}.calcR small{color:#a8a8bc;font-size:12px;line-height:1.4}.calcR .pos{width:26px;text-align:center;font-weight:800}.calcR>.money{font-size:20px}
+.wcnt{text-align:center;margin:0 0 8px;font-size:13.5px;color:#b9b9cc}.wcnt b{color:var(--gold)}
+.bty{margin-top:12px;padding:10px 12px;border-radius:14px;border:1px dashed #b8892a;background:rgba(255,200,61,.06)}.bty .btyH{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}.bty small{color:var(--mut,#9a9ab0);font-size:12px}.bty .row button{flex:1}
 .bidHead{display:flex;align-items:stretch;justify-content:space-between;gap:12px;margin-top:14px;padding:14px 18px;border-radius:18px;background:linear-gradient(180deg,#1c1c2b,#13131d);border:1px solid var(--line2);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 30px rgba(0,0,0,.35)}
 .bidHead>div{display:flex;flex-direction:column;justify-content:center}
 .bidHead .lbl{font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--soft)}
@@ -295,6 +298,7 @@ details.sec[open] summary b::before{transform:rotate(45deg) translate(-2px,-2px)
 .mem div{font-size:12px;line-height:1.25}
 .mem img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;border-radius:12px;display:block;margin-bottom:6px;background:#222;box-shadow:0 0 0 1px var(--line2),0 8px 18px rgba(0,0,0,.35)}
 .mem b{display:block;font-size:13px}
+.away{position:fixed;left:0;right:0;top:0;z-index:60;padding:14px 16px;background:#ffc83d;color:#1a1300;font-weight:800;font-size:16.5px;line-height:1.35;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.6)}.away.block{bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(8,8,14,.9);color:#fff}.away.block b{font-size:28px;color:#ffc83d}.away.block span{font-size:17px;font-weight:600;max-width:440px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:linear-gradient(180deg,#fff,#e6e6ef);color:#14141c;padding:11px 18px;border-radius:14px;font-weight:700;z-index:40;max-width:90vw;box-shadow:0 14px 40px rgba(0,0,0,.5);animation:up .2s}
 .res{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .res b small.resT{display:block;font-size:11.5px;font-weight:700;color:var(--gold);letter-spacing:.02em}.res b small.resT.auto{color:#ff9a5c}
@@ -436,7 +440,7 @@ body.rp header .pill{display:none}
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const okImg=u=>typeof u==='string'&&/^https:\/\/(cdn\.myanimelist\.net|s\d\.anilist\.co|static\.wikia\.nocookie\.net|vignette\.wikia\.nocookie\.net)\//.test(u)?u:'';
+const okImg=u=>typeof u==='string'&&/^https:\/\/(cdn\.myanimelist\.net|s\d\.anilist\.co|static\.wikia\.nocookie\.net|vignette\.wikia\.nocookie\.net|commons\.wikimedia\.org|upload\.wikimedia\.org)\//.test(u)?u:'';
 const BROKERS=window.ASTA_BROKERS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const TOPIC='astaanime/v2/';
 const JIKAN='https://api.jikan.moe/v4';
@@ -506,6 +510,63 @@ async function alQuery(query,variables){
   }
   return null;
 }
+/* ---------- film, serie TV, saghe e persone per mestiere: Wikidata (enciclopedia libera, niente chiavi) ----------
+   Stanno insieme agli anime «cercati». Si riconoscono dal numero: -(1 miliardo + Q) = un'opera (film, serie, saga, libri),
+   -(2 miliardi + Q) = le persone più famose con quel mestiere (cantante, calciatore…). */
+const isWd=id=>id<=-1e9,isPeople=id=>id<=-2e9,wdQ=id=>'Q'+((-id)%1e9);
+const WDQ='https://query.wikidata.org/sparql',WDA='https://www.wikidata.org/w/api.php';
+async function wdSparql(q){
+  for(let i=0;i<3;i++){
+    let r;try{r=await fetch(WDQ+'?'+new URLSearchParams({query:q,format:'json'}),{headers:{Accept:'application/sparql-results+json'}})}catch{await sleep(1500);continue}
+    if(r.status===429){await sleep(Math.min(20,Number(r.headers.get('Retry-After'))||5)*1000);continue}
+    if(!r.ok){await sleep(1500);continue}
+    try{return (await r.json()).results.bindings}catch{return null}
+  }
+  return null;
+}
+const wdImg=u=>okImg(String(u||'').replace(/^http:/,'https:')+'?width=400');
+const wdOkName=n=>n&&!/^Q\d+$/.test(n);
+async function fromWikidata(a){
+  const Q=wdQ(a.id),agg=new Map();
+  if(isPeople(a.id)){
+    // le persone più conosciute con quel mestiere: più lingue di Wikipedia ne parlano, più sono famose
+    let r=null;for(const min of [90,50,25]){r=await wdSparql(`SELECT ?p ?pLabel ?im ?s WHERE{?p wdt:P106 wd:${Q};wikibase:sitelinks ?s;wdt:P18 ?im. FILTER(?s>${min}) SERVICE wikibase:label{bd:serviceParam wikibase:language "it,en"}} LIMIT 300`);if(r&&r.length>=12)break}
+    for(const b of r||[]){const k=b.p.value,n=b.pLabel?.value;if(!wdOkName(n)||agg.has(k))continue;agg.set(k,{k,n,img:wdImg(b.im?.value),w:1,s:+b.s.value})}
+  }else{
+    // un film o una serie da soli, oppure tutta la saga: cerco anche le opere collegate (stessa serie, tratte dagli stessi libri…)
+    const rel=await wdSparql(`SELECT DISTINCT ?w WHERE{{?w wdt:P179 wd:${Q}}UNION{?w wdt:P361 wd:${Q}}UNION{wd:${Q} wdt:P527 ?w}UNION{?w wdt:P144 wd:${Q}}UNION{?w wdt:P8345 wd:${Q}}UNION{wd:${Q} wdt:P527 ?b. ?w wdt:P144 ?b}} LIMIT 40`);
+    const ws=[...new Set([Q,...(rel||[]).map(b=>b.w.value.split('/').pop())])].filter(x=>/^Q\d+$/.test(x));
+    const r=await wdSparql(`SELECT ?p ?pLabel ?cLabel ?im ?s ?w WHERE{VALUES ?w {${ws.map(x=>'wd:'+x).join(' ')}} ?w p:P161 ?st. ?st ps:P161 ?p. ?p wdt:P18 ?im;wikibase:sitelinks ?s. OPTIONAL{?st pq:P453 ?c} SERVICE wikibase:label{bd:serviceParam wikibase:language "it,en"}} LIMIT 2500`);
+    for(const b of r||[]){const k=b.p.value;let x=agg.get(k);if(!x)agg.set(k,x={k,act:b.pLabel?.value,role:'',img:wdImg(b.im?.value),ws:new Set(),s:+b.s.value});x.ws.add(b.w.value);if(!x.role&&wdOkName(b.cLabel?.value))x.role=b.cLabel.value}
+    for(const x of agg.values()){x.w=x.ws.size;x.n=x.role||x.act}
+    if(agg.size<4){ // niente attori (cartoni, libri, gruppi): provo con i personaggi che hanno un'immagine
+      const c=await wdSparql(`SELECT ?p ?pLabel ?im ?s WHERE{{?p wdt:P1441 wd:${Q}}UNION{?p wdt:P463 wd:${Q}}UNION{?p wdt:P1080 wd:${Q}} ?p wdt:P18 ?im;wikibase:sitelinks ?s. SERVICE wikibase:label{bd:serviceParam wikibase:language "it,en"}} LIMIT 200`);
+      for(const b of c||[]){const k=b.p.value,n=b.pLabel?.value;if(!wdOkName(n)||agg.has(k))continue;agg.set(k,{k,n,img:wdImg(b.im?.value),w:1,s:+b.s.value})}
+    }
+  }
+  const seen=new Set(),out=[];
+  for(const x of [...agg.values()].filter(x=>x.img&&wdOkName(x.n)).sort((x,y)=>y.w-x.w||y.s-x.s)){const kn=x.n.toLowerCase();if(seen.has(kn))continue;seen.add(kn);out.push({id:'wd'+Q+'_'+x.k.split('/').pop(),n:String(x.n).slice(0,40),a:a.n,img:x.img});if(out.length>=30)break}
+  return out.length>=4?out:null;
+}
+/* ricerca: titoli e mestieri che contengono le parole scritte; tengo solo quello da cui so tirare fuori dei nomi */
+const WD_WORK=new Set(['Q11424','Q5398426','Q24856','Q196600','Q277759','Q1667921','Q7725634','Q47461344','Q581714','Q24862','Q229390','Q63952888','Q117467246','Q15416','Q1259759','Q559618','Q21191270','Q526877','Q202866','Q506240','Q7889','Q1004','Q14406742']);
+const WD_JOB=new Set(['Q28640','Q12737077','Q66715801','Q88789639','Q4164871','Q63187345','Q15987302','Q829080']);
+async function wdSearch(q){
+  const one=async s=>{try{const r=await fetch(WDA+'?'+new URLSearchParams({action:'wbsearchentities',search:s,language:'it',uselang:'it',limit:'8',format:'json',origin:'*'}));return r.ok?(await r.json()).search||[]:[]}catch{return []}};
+  const [a,b]=await Promise.all([one(q),q.length>4&&/[aeio]$/i.test(q)?one(q.slice(0,-1)):[]]); // «cantanti» → trova anche «cantante»
+  const hits=[...a,...b.filter(x=>!a.some(y=>y.id===x.id))].slice(0,12);if(!hits.length)return [];
+  let ent={};try{const r=await fetch(WDA+'?'+new URLSearchParams({action:'wbgetentities',ids:hits.map(x=>x.id).join('|'),props:'claims',format:'json',origin:'*'}));if(r.ok)ent=(await r.json()).entities||{}}catch{}
+  const out=[];
+  for(const h of hits){
+    const cl=ent[h.id]?.claims||{},types=(cl.P31||[]).map(x=>x.mainsnak?.datavalue?.value?.id);
+    const job=types.some(t=>WD_JOB.has(t))||!!cl.P425,work=!job&&(!!cl.P161||types.some(t=>WD_WORK.has(t)));
+    if(!job&&!work)continue;
+    const num=Number(h.id.slice(1)),id=-((job?2e9:1e9)+num),f=cl.P18?.[0]?.mainsnak?.datavalue?.value;
+    const n=(h.label||'?').replace(/^./,x=>x.toUpperCase());
+    out.push({id,n:job?'I più famosi: '+n.toLowerCase():n,d:h.description||(job?'mestiere':''),c:f?wdImg('https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(f.replace(/ /g,'_'))).replace('width=400','width=120'):'',job});
+  }
+  return out.slice(0,6);
+}
 const mediaRef=a=>a.id<0?`Media(id:${-a.id})`:`Media(idMal:${a.id},type:ANIME)`;
 async function fromAniList(list){
   const out={};
@@ -543,9 +604,10 @@ async function loadChars(list,onStep,noFallback){
   for(const a of list){const c=cached(a);if(c)res[a.id]=c;else miss.push(a)}
   if(miss.length){
     onStep&&onStep(`Scarico i personaggi di ${miss.length} anime…`);
-    let got={};try{got=await fromAniList(miss)}catch{}
+    let got={};try{got=await fromAniList(miss.filter(a=>!isWd(a.id)))}catch{}
+    for(const a of miss.filter(a=>isWd(a.id))){onStep&&onStep(`Cerco i nomi di ${a.n}…`);const l=await fromWikidata(a).catch(()=>null);if(l)got[a.id]=l}
     for(const a of miss)if(got[a.id]){res[a.id]=got[a.id];keep(a,got[a.id])}
-    if(!noFallback)for(const a of miss.filter(a=>!res[a.id])){
+    if(!noFallback)for(const a of miss.filter(a=>!res[a.id]&&!isWd(a.id))){
       onStep&&onStep(`Provo MyAnimeList per ${a.n}…`);
       const l=await fromJikan(a).catch(()=>null);
       if(l){res[a.id]=l;keep(a,l)}
@@ -591,7 +653,9 @@ async function createRoom(resume){
   else{code=genCode();st=newState();st.players=[{id:me.pid,name:me.name,budget:0,team:[],online:true,host:true}]}
   role='host';forPid=me.pid;
   cli.subscribe(TOPIC+code+'/up',{qos:1});
+  cli.subscribe(TOPIC+code+'/live',{qos:0});
   cli.on('message',(t,m)=>{let d;try{d=JSON.parse(m.toString())}catch{return}
+    if(t.endsWith('/live')){if(!replay&&!('hb' in d))onLive(d);return}
     if(!replay){hostMsg(d);return}
     // si sta guardando un replay: la partita vera continua dietro le quinte
     const rs=st,rr=role,rm=me;st=replay.saved.st;role=replay.saved.role;me={...me,pid:replay.saved.pid};try{hostMsg(d)}finally{replay.saved.st=st;st=rs;role=rr;me=rm}});
@@ -603,21 +667,46 @@ async function createRoom(resume){
     if(st.phase==='sold'&&st.cfg.auto)setTimeout(()=>{if(st.phase==='sold')spin()},2000);
     if(st.phase==='bid'&&st.cur.deadline)st.cur.deadline=Math.max(st.cur.deadline,Date.now()+8000);
   }
+  clearInterval(hbTimer);hbTimer=setInterval(()=>pubHb(1),2500);
   clearInterval(hostTimer);
   hostTimer=setInterval(()=>{
     if(st.phase==='bid'&&st.cur.deadline&&Date.now()>=st.cur.deadline)sold();
     let ch=false;
-    for(const p of st.players){if(p.host||p.local)continue;const on=Date.now()-(seen[p.id]||0)<16000;if(p.online!==on){p.online=on;ch=true}}
+    for(const p of st.players){if(p.host||p.local)continue;const on=Date.now()-(seen[p.id]||0)<11000;if(p.online!==on){p.online=on;ch=true}}
     if(ch)broadcast();
   },250);
   broadcast();
 }
+/* l'host fa girare la partita: se esce dalla pagina (o il telefono la mette in pausa) tutto si ferma.
+   Manda un segnale ogni pochi secondi; se manca, agli altri compare un avviso invece di una partita che sembra bloccata */
+let hbTimer=null,hostSeen=0,hostGone=false;
+function pubHb(v){if(role!=='host'||!cli||!code)return;try{cli.publish(TOPIC+code+'/live',JSON.stringify({hb:v}),{qos:0})}catch{}}
+function hostHb(d){hostGone=!d.hb;if(d.hb)hostSeen=Date.now();hostAwayUI()}
+function hostAwayUI(){
+  let hostOut=false,out=[];
+  if(st&&!replay&&['host','guest'].includes(role)){
+    hostOut=role==='guest'&&(hostGone||(hostSeen>0&&Date.now()-hostSeen>8000));
+    out=st.players.filter(p=>!p.host&&!p.local&&p.id!==me.pid&&p.online===false).map(p=>p.name);
+  }
+  let el=$('away');
+  if(!hostOut&&!out.length){if(el)el.remove();return}
+  const h=st.players.find(p=>p.host),list=a=>a.length>1?a.slice(0,-1).map(esc).join(', ')+' e '+esc(a[a.length-1]):esc(a[0]);
+  const html=hostOut?`<b>⏸ Partita in pausa</b><span>${esc(h?h.name:'Chi ha creato la stanza')} è fuori dalla pagina del gioco.<br>Si riparte appena torna: non serve fare nulla.</span>`
+    :`⚠️ ${list(out)} ${out.length>1?'sono':'è'} fuori dalla pagina del gioco`;
+  if(!el){el=document.createElement('div');el.id='away';el.setAttribute('role','alert');document.body.append(el)}
+  const cls='away'+(hostOut?' block':'');if(el.className!==cls)el.className=cls;
+  if(el._h!==html){el._h=html;el.innerHTML=html}
+}
+setInterval(hostAwayUI,1000);
+addEventListener('pagehide',()=>{pubHb(0);if(role==='guest'&&cli)try{send({t:'bye'})}catch{}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;pubHb(1);if(role==='guest'&&cli)try{send({t:'ping',name:me.name})}catch{}});
 function hostMsg(d){
   if(!d||typeof d!=='object')return;
   const pid=String(d.pid||'').slice(0,40);
   if(!pid||pid===me.pid||pid.startsWith('l')||(st.kicked||[]).includes(pid))return;
   seen[pid]=Date.now();
   const p=P(pid);
+  if(d.t==='bye'){seen[pid]=0;if(p&&p.online){p.online=false;broadcast()}return}
   if(d.t==='join'||d.t==='ping'){
     const name=String(d.name||'').trim().slice(0,20)||'Giocatore';
     if(p){const was=p.online;p.online=true;if(p.name!==name||!was||d.t==='join'){p.name=name;broadcast()}}
@@ -627,6 +716,8 @@ function hostMsg(d){
   if(!p)return;
   doAct(pid,d);
 }
+// l'host agisce per gli altri solo se giocano sul suo stesso telefono o non sono collegati
+const hostFor=p=>role==='host'&&!!p&&(p.id===me.pid||!!p.local||!p.online);
 function doAct(pid,d){
   if(d.t==='bid')bid(pid,Number(d.v));
   else if(d.t==='vote')vote(pid,String(d.target||''));
@@ -638,7 +729,8 @@ function doAct(pid,d){
   else if(d.t==='buysw')buySwap(pid);
   else if(d.t==='swdone')swapFinish(pid);
   else if(d.t==='swnext'&&role==='host'&&pid===me.pid)swapForce();
-  else if(d.t==='spin'&&['ready','sold'].includes(st.phase)&&(pid===upNext()||pid===me.pid&&role==='host'))spin({w:d.w,dir:d.dir,a0:d.a0});
+  else if(d.t==='bty')addBounty(pid,Number(d.v));
+  else if(d.t==='spin'&&['ready','sold'].includes(st.phase)&&(pid===upNext()||pid===me.pid&&role==='host'&&hostFor(P(upNext()))))spin({w:d.w,dir:d.dir,a0:d.a0});
 }
 async function joinRoom(c){
   code=c;role='wait';errMsg='';render();
@@ -646,11 +738,11 @@ async function joinRoom(c){
     let cl;try{cl=await connectBroker(i)}catch{continue}
     const got=await new Promise(res=>{
       const t=setTimeout(()=>res(false),4500);
-      cl.on('message',(tp,m)=>{let d;try{d=JSON.parse(m.toString())}catch{return}if(d&&d.t==='state'&&d.st&&Array.isArray(d.st.players)){clearTimeout(t);if(replay){replay.saved.st=d.st;return}st=d.st;res(true);if(role==='guest'){recPush();render()}}});
+      cl.on('message',(tp,m)=>{let d;try{d=JSON.parse(m.toString())}catch{return}if(tp.endsWith('/live')){if('hb' in d){hostHb(d);return}if(!replay&&role==='guest')onLive(d);return}if(d&&d.t==='state'&&d.st&&Array.isArray(d.st.players)){clearTimeout(t);hostHb({hb:1});if(replay){replay.saved.st=d.st;return}st=d.st;res(true);if(role==='guest'){recPush();render()}}});
       cl.subscribe(TOPIC+code+'/down',{qos:1});
     });
     if(got){
-      cli=cl;role='guest';
+      cli=cl;role='guest';cl.subscribe(TOPIC+code+'/live',{qos:0});
       send({t:'join',name:me.name});
       clearInterval(pingTimer);pingTimer=setInterval(()=>send({t:'ping',name:me.name}),5000);
       render();return;
@@ -1989,14 +2081,14 @@ const dbByTitle=(id,o,t)=>DB[id].chars.find(x=>x.title===t&&x.deb<=o.arc)||DB[id
 function dbFind(id,o,name){name=name.trim().toLowerCase();return DB[id].chars.find(x=>x.deb<=o.arc&&(nameAt(x,o.arc).toLowerCase()===name||shortN(nameAt(x,o.arc)).toLowerCase()===name))}
 /* immagini dalle wiki dei fan (Fandom), salvate sul telefono */
 const imgCache={};
-const imgsOf=w=>imgCache[w]||(imgCache[w]=(()=>{try{return JSON.parse(localStorage.getItem('asta-img2-'+w)||'{}')||{}}catch{return {}}})());
-const saveImgs=w=>{try{localStorage.setItem('asta-img2-'+w,JSON.stringify(imgsOf(w)))}catch{}};
+const imgsOf=w=>imgCache[w]||(imgCache[w]=(()=>{try{return JSON.parse(localStorage.getItem('asta-img3-'+w)||'{}')||{}}catch{return {}}})());
+const saveImgs=w=>{try{localStorage.setItem('asta-img3-'+w,JSON.stringify(imgsOf(w)))}catch{}};
 async function wikiApi(w,params){
   const u=`https://${w}.fandom.com/api.php?`+new URLSearchParams({...params,format:'json',origin:'*'});
   for(let i=0;i<3;i++){try{const r=await fetch(u);if(r.ok)return await r.json()}catch{}await sleep(1200)}
   return null;
 }
-const BADF=/manga|chapter|volume|cover|color ?spread|sbs|databook|vivre|game|card|figure|statue|merch|logo|icon|flag|symbol|jolly|signature|novel|fan ?art|concept|sketch|\.svg|\.gif/i;
+const BADF=/manga|chapter|volume|cover|color ?spread|sbs|databook|vivre|game|card|figure|statue|merch|logo|icon|flag|symbol|jolly|signature|novel|fan ?art|concept|sketch|warriors|dlc|bounty ?rush|treasure ?cruise|burning ?blood|world ?seeker|odyssey|render|live[ _-]?action|netflix|film|movie|stampede|ova\b|ultimate|xenoverse|budokai|kakarot|legends|dokkan|tenkaichi|storm|blazing|ninja ?voltage|brave ?souls|heroes|card|puzzle|mobile|gacha|\bss\d|promo|poster|key ?visual|visual|chibi|sd\b|cosplay|toy|plush|nendoroid|\.svg|\.gif/i;
 async function pool4(items,fn){let i=0;await Promise.all(Array.from({length:4},async()=>{while(i<items.length){const k=i++;await fn(items[k],k)}}))}
 async function wikiThumbs(w,files){
   const out={};
@@ -2014,9 +2106,12 @@ const ERA={21:[23,/pre[ _-]?time[ _-]?skip/i],269:[6,/pre[ _-]?time[ _-]?skip|be
   6702:[9,/pre[ _-]?time[ _-]?skip|x78[0-4]|before[ _-]?(the[ _-]?)?time[ _-]?skip/i],37521:[2,/young|child|prologue|war[ _-]?arc|season[ _-]?1\b|teen/i]};
 for(const [id,[ts,re]] of Object.entries(ERA))if(DB[id]){DB[id].ts=ts;DB[id].era=re}
 // chi può avere un aspetto diverso prima del salto: chi è segnato a mano (p) oppure, se l'anime non ha segni, chiunque compaia prima
-const mayChange=(d,c)=>d.ts!=null&&c.deb<d.ts&&(d.hasP?c.pre:true);
-async function dbLoadImgs(id,list,pre,onStep,name){
-  const w=DB[id].w,im=imgsOf(w);
+// immagini con più personaggi, scene o corpi: mai
+const MULTI=/\b(with|and|vs\.?|versus|meets|meeting|hits|hitting|kills|killing|killed|attacks|attacking|holding|carrying|hugging|fights?|fighting|battle|defeats?|defeated|death|dead|corpse|head|heads|body of|father|mother|brother|sister|son|daughter|wife|husband|parents|grandfather|grandmother|master|mentor|subordinates?|underlings?|arrives|team|group|family|crew)\b|&|\+/i;
+const otherIn=(id,c,f)=>{const d=DB[id];if(!d._nk){d._nk=d.chars.map(x=>[x,shortN(x.title).toLowerCase().split(' ')[0]]).filter(([,k])=>k.length>=4)}const l=f.toLowerCase(),me=shortN(c.title).toLowerCase();return d._nk.some(([x,k])=>x!==c&&!me.includes(k)&&new RegExp('\\b'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(l))};
+const mayChange=(d,c)=>d.ts!=null&&c.deb<d.ts;
+async function dbLoadImgs(id,list,arc,onStep,name){
+  const w=DB[id].w,im=imgsOf(w),d0=DB[id];
   // 1) immagine della scheda: va bene se è dell'anime (non del manga)
   const need=list.filter(c=>!im[c.title]);const deep=[];
   for(let i=0;i<need.length;i+=40){
@@ -2028,7 +2123,7 @@ async function dbLoadImgs(id,list,pre,onStep,name){
     const byT={};for(const p of Object.values(d.query.pages||{}))byT[p.title]=p;
     for(const c of part){let t=c.title;for(let k=0;k<3&&map[t];k++)t=map[t];const pg=byT[t];c._t=t;
       const nm=pg?.pageimage||'',src=pg?.thumbnail?.source||'';
-      if(src&&/anime/i.test(nm)&&!BADF.test(nm))im[c.title]=src;else{c._pi=BADF.test(nm)||/manga/i.test(nm)?'':src;deep.push(c)}}
+      if(src&&!BADF.test(nm)&&!MULTI.test(nm.replace(/_/g,' '))&&!otherIn(id,c,nm)&&(/anime/i.test(nm)||!d0.manga))im[c.title]=src;else{c._pi=BADF.test(nm)||/manga/i.test(nm)?'':src;deep.push(c)}}
   }
   saveImgs(w);
   // 2) per gli altri cerco tra le immagini della pagina quella dell'anime
@@ -2040,7 +2135,7 @@ async function dbLoadImgs(id,list,pre,onStep,name){
       const files=Object.values(d?.query?.pages||{}).flatMap(p=>(p.images||[]).map(x=>x.title)).filter(f=>!BADF.test(f)&&/\.(png|jpe?g|webp)$/i.test(f));
       const first=shortN(c.title).toLowerCase().split(' ')[0];
       let best='',bs=-1;
-      for(const f of files){const l=f.toLowerCase();if(!/anime/.test(l))continue;let sc=5;if(/infobox|portrait|profile/.test(l))sc+=4;if(l.includes(first))sc+=3;if(/pre[ _-]?time[ _-]?skip/.test(l))sc-=4;if(/post[ _-]?time[ _-]?skip/.test(l))sc+=1;if(sc>bs){bs=sc;best=f}}
+      for(const f of files){const l=f.toLowerCase().replace(/_/g,' ');if(MULTI.test(l)||otherIn(id,c,l))continue;let sc=/anime/.test(l)?5:d0.manga?-99:2;if(sc<0)continue;if(/infobox|portrait|profile|design|\bfull ?body\b|appearance/.test(l))sc+=4;if(l.includes(first))sc+=3;if(/pre[ _-]?time[ _-]?skip/.test(l))sc-=4;if(/post[ _-]?time[ _-]?skip/.test(l))sc+=1;if(sc>bs){bs=sc;best=f}}
       if(best)pick[c.title]=best;
     });
     const th=await wikiThumbs(w,Object.values(pick));
@@ -2059,51 +2154,69 @@ async function dbLoadImgs(id,list,pre,onStep,name){
       const pages=Object.values(d?.query?.pages||{}).filter(p=>p.thumbnail&&!BADF.test(p.pageimage||'')).sort((a,b)=>(a.index||0)-(b.index||0));u=pages[0]?.thumbnail?.source||''}
     if(u){im[c.title]=u;saveImgs(w)}
   }
-  if(!pre)return;
   const D=DB[id],era=D.era||/pre[ _-]?time[ _-]?skip/i;
-  const want=list.filter(c=>mayChange(D,c)&&!(('p:'+c.title) in im));n=0;
-  for(const c of want){
+  const want=list.filter(c=>mayChange(D,c)&&(arc===true||arc<postOf(c,D.ts))&&!im['p:'+c.title]&&!preMiss.has(w+c.title));n=0;
+  const pf={};
+  await pool4(want,async c=>{
     onStep&&onStep(`Cerco le immagini di prima del salto temporale… ${++n}/${want.length}`);
-    const d=await wikiApi(w,{action:'query',prop:'images',imlimit:'max',redirects:'1',titles:c.title});
-    if(!d?.query)continue;
+    const d=await wikiApi(w,{action:'query',prop:'images',imlimit:'max',redirects:'1',titles:c._t||c.title});
+    if(!d?.query)return;
     const files=Object.values(d.query.pages||{}).flatMap(p=>(p.images||[]).map(x=>x.title));
-    const good=files.filter(f=>era.test(f.replace(/^[^:]*:/,''))&&!BADF.test(f)&&/\.(png|jpe?g|webp)$/i.test(f));
-    const f=good.find(f=>/infobox/i.test(f)&&/anime/i.test(f))||good.find(f=>/infobox/i.test(f))||good.find(f=>/anime/i.test(f))||good[0];
-    let url='';
-    if(f){const q=await wikiApi(w,{action:'query',prop:'imageinfo',iiprop:'url',iiurlwidth:'320',titles:f});const p=q&&Object.values(q.query?.pages||{})[0];url=p?.imageinfo?.[0]?.thumburl||p?.imageinfo?.[0]?.url||''}
-    im['p:'+c.title]=url;saveImgs(w);
-  }
+    const good=files.filter(f=>{const b=f.replace(/^[^:]*:/,'').replace(/_/g,' ');return era.test(b)&&!BADF.test(b)&&!MULTI.test(b)&&!otherIn(id,c,b)&&/\.(png|jpe?g|webp)$/i.test(b)});
+    const f=good.find(f=>/infobox/i.test(f)&&/anime/i.test(f))||good.find(f=>/infobox|portrait|profile/i.test(f))||good.find(f=>/anime/i.test(f))||good[0];
+    if(f)pf[c.title]=f;else preMiss.add(w+c.title);
+  });
+  const th=await wikiThumbs(w,Object.values(pf));
+  for(const c of want){const u=pf[c.title]&&th[pf[c.title]];if(u)im['p:'+c.title]=u;else if(pf[c.title])preMiss.add(w+c.title)}
+  saveImgs(w);
 }
+const preMiss=new Set();
 // arco da cui si vede il nuovo aspetto: il primo arco dopo il salto temporale in cui il personaggio torna in scena (dai dati di potenza)
-const postOf=(c,ts)=>{if(c.post!=null)return c.post;const s=c.steps.find(([a])=>a>=ts);return c.post=s?s[0]:ts};
+// arco da cui vale l'aspetto nuovo: il primo in cui i dati lo danno di nuovo in scena dopo il salto.
+// Se i dati non lo dicono non si sa quando ricompare: resta l'aspetto vecchio (mai spoiler)
+const postOf=(c,ts)=>{if(c.post!=null)return c.post;const s=c.steps.find(([a])=>a>=ts);return c.post=s?s[0]:99};
 const dbImg=(id,c,arc)=>{const d=DB[id],im=imgsOf(d.w);return (mayChange(d,c)&&arc<postOf(c,d.ts)&&im['p:'+c.title])||im[c.title]||''};
 /* anime aggiunti a mano: livelli della VS Battles Wiki (automatici, poco attendibili) */
 const VSB=['11-C','11-B','11-A','10-C','10-B','10-A','9-C','9-B','9-A','8-C','High 8-C','8-B','8-A','Low 7-C','7-C','High 7-C','Low 7-B','7-B','7-A','High 7-A','6-C','High 6-C','Low 6-B','6-B','High 6-B','6-A','High 6-A','5-C','Low 5-B','5-B','5-A','High 5-A','Low 4-C','4-C','High 4-C','4-B','4-A','3-C','3-B','3-A','High 3-A','Low 2-C','2-C','2-B','2-A','Low 1-C','1-C','High 1-C','1-B','High 1-B','Low 1-A','1-A','High 1-A','0'];
 const VSB_HINT={'10-C':'persona normale','10-B':'atleta','9-C':'uomo forte','9-B':'sfonda un muro','9-A':'stanza','8-C':'edificio','8-B':'palazzo','8-A':'grattacielo','7-C':'paese','7-B':'città','7-A':'montagna','6-C':'isola','6-B':'nazione','6-A':'continente','5-C':'luna','5-B':'pianeta','5-A':'pianeta gigante','4-C':'stella','4-B':'sistema solare','4-A':'più stelle','3-C':'galassia','3-A':'universo','2-C':'più universi','1-C':'oltre lo spazio','0':'onnipotente'};
-const vsbKey='asta-vsb';
+const vsbKey='asta-vsb3';
 let vsbCache=(()=>{try{return JSON.parse(localStorage.getItem(vsbKey)||'{}')||{}}catch{return {}}})();
+/* Legge la riga «Tier» di una scheda VS Battles e restituisce il livello più alto raggiunto dal personaggio
+   (le schede elencano più livelli, uno per fase della storia; quelli dati come «possibly/likely» non contano
+   se ce n'è almeno uno certo). Per gli anime cercati non ci sono archi, quindi vale il personaggio al suo massimo. */
 function vsbParse(txt){
-  const m=/'''\s*Tier\s*'''\s*:?\s*'*\s*([^\n]+)/i.exec(txt||'')||/\|\s*tier\s*=\s*([^\n|]+)/i.exec(txt||'');if(!m)return -1;
-  const t=/((?:High|Low)\s+)?(\d{1,2}-[ABC]|\b0\b)/i.exec(m[1]);if(!t)return -1;
-  const k=((t[1]?t[1].trim().replace(/^./,x=>x.toUpperCase()).replace(/(?<=^.).*/,x=>x.toLowerCase())+' ':'')+t[2].toUpperCase());
-  let i=VSB.indexOf(k);if(i<0)i=VSB.indexOf(t[2].toUpperCase());return i;
+  const m=/'''\s*\[?\[?[^\]\n]*Tier[^\n]{0,30}?'''\s*:?\s*([^\n]+)/i.exec(txt||'')||/\|\s*tier\s*=\s*([^\n|]+)/i.exec(txt||'');if(!m)return -1;
+  const line=m[1],re=/(?:(High|Low)\s+)?(\d{1,2}-[ABC])/gi,all=[],sure=[];let x;
+  while((x=re.exec(line))){
+    const k=(x[1]?x[1][0].toUpperCase()+x[1].slice(1).toLowerCase()+' ':'')+x[2].toUpperCase();
+    let i=VSB.indexOf(k);if(i<0)i=VSB.indexOf(x[2].toUpperCase());if(i<0)continue;
+    all.push(i);if(!/(possibly|likely|potentially|up to)[^|,;]{0,25}$/i.test(line.slice(Math.max(0,x.index-40),x.index)))sure.push(i);
+  }
+  if(!all.length)return /\{\{\s*0\s*\}\}/.test(line)?VSB.length-1:-1;
+  return Math.max(...(sure.length?sure:all));
+}
+const VSB_BAD=/netflix|live.action|\(game|movie|abridged|crossover|composite|fanon/i;
+async function vsbOne(c,anime){
+  const key=c.n+'|'+anime;if(key in vsbCache)return;
+  // la scheda deve avere nel titolo tutte le parole del nome: meglio nessuna potenza che quella di un omonimo
+  const words=normT(c.n).split(' ').filter(w=>w.length>2);if(!words.length)words.push(normT(c.n));
+  let d=null;
+  // la wiki blocca chi chiede troppo in fretta: se rifiuta aspetto e riprovo (fino a 3 volte)
+  for(let t=0;t<3&&!d;t++){try{const r=await fetch('https://vsbattles.fandom.com/api.php?'+new URLSearchParams({action:'query',generator:'search',gsrsearch:c.n+' '+anime,gsrlimit:'4',gsrnamespace:'0',prop:'revisions',rvprop:'content',rvslots:'main',format:'json',origin:'*'}));if(r.ok)d=await r.json()}catch{}if(!d)await new Promise(r=>setTimeout(r,2500*(t+1)))}
+  if(!d)return; // niente da fare: non lo segno, si riprova la prossima partita
+  const pgs=Object.values(d.query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));
+  const pg=pgs.find(p=>{const t=' '+normT(p.title.replace(/\(.*$/,''))+' ';return words.every(w=>t.includes(' '+w+' '))&&!VSB_BAD.test(p.title)});
+  vsbCache[key]=pg?vsbParse(pg.revisions?.[0]?.slots?.main?.['*']||pg.revisions?.[0]?.['*']):-1;
 }
 async function vsbLoad(list,anime,onStep){
-  let n=0;
-  for(const c of list){
-    const key=c.n+'|'+anime;if(key in vsbCache)continue;
-    onStep&&onStep(`Cerco i livelli di forza (VS Battles)… ${++n}`);
-    let d=null;try{const r=await fetch('https://vsbattles.fandom.com/api.php?'+new URLSearchParams({action:'query',generator:'search',gsrsearch:c.n+' '+anime,gsrlimit:'1',gsrnamespace:'0',prop:'revisions',rvprop:'content',rvslots:'main',format:'json',origin:'*'}));if(r.ok)d=await r.json()}catch{}
-    if(!d){continue}
-    const pg=Object.values(d.query?.pages||{})[0];
-    const first=c.n.toLowerCase().split(' ')[0];
-    vsbCache[key]=pg&&pg.title.toLowerCase().includes(first)?vsbParse(pg.revisions?.[0]?.slots?.main?.['*']||pg.revisions?.[0]?.['*']):-1;
-    try{localStorage.setItem(vsbKey,JSON.stringify(vsbCache))}catch{}
-  }
+  const todo=list.filter(c=>!((c.n+'|'+anime) in vsbCache));if(!todo.length)return;
+  let k=0,n=0;
+  await Promise.all(Array.from({length:3},async()=>{while(k<todo.length){const c=todo[k++];await vsbOne(c,anime);await new Promise(r=>setTimeout(r,150));onStep&&onStep(`Calcolo la potenza di ${anime}… ${++n}/${todo.length}`)}}));
+  try{localStorage.setItem(vsbKey,JSON.stringify(vsbCache))}catch{}
 }
 
 /* ---------- regole (solo host) ---------- */
-const DEF={anime:[1735,21,813,269,40748,38000],extra:[],budget:100,size:5,timer:0,auto:false,showLv:false,noRepeat:true,wheelMode:'groups',mix:true,skips:{on:false,start:1,who:'spinner',when:'first',buy:false,price:10,inc:5},lim:{},shown:true,fighters:false,vsb:{min:-1,max:-1},reserve:true,broke:'gift',roles:{on:false,names:[],choose:true},swaps:{on:false,start:1,buy:false,price:10,inc:5}};
+const DEF={anime:[],extra:[],budget:100,size:5,timer:0,auto:false,showLv:false,lvRel:false,noRepeat:true,wheelMode:'groups',mix:true,skips:{on:false,start:1,who:'spinner',when:'first',buy:false,price:10,inc:5},lim:{},shown:true,fighters:false,vsb:{min:-1,max:-1},reserve:true,broke:'gift',roles:{on:false,names:[],choose:true},swaps:{on:false,start:1,buy:false,price:10,inc:5},openAll:false,bounty:false,norm:true,freeDrag:false};
 const ROLE_DEF=['Capitano','Vice','Attaccante','Difensore','Stratega','Supporto','Jolly','Riserva','Riserva 2','Riserva 3'];
 const roleN=(c,i)=>(c.roles.names[i]||'').trim()||ROLE_DEF[i]||('Posto '+(i+1));
 /* icona e colore dei ruoli: scelti in automatico dal nome (si possono cambiare a mano) */
@@ -2137,7 +2250,7 @@ function normCfg(c){
   const lim={};for(const [id,x] of Object.entries(L)){if(!DB[id]||!x)continue;const y={arc:clampN(x.arc,0,lastArc(id),lastArc(id)),min:clampN(x.min,0,100,0),max:clampN(x.max,0,100,100),minN:String(x.minN||'').slice(0,40),maxN:String(x.maxN||'').slice(0,40)};if(y.arc<lastArc(id)||y.min>0||y.max<100)lim[id]=y}
   return {anime:Array.isArray(c.anime)?c.anime.map(Number).filter(Number.isFinite):clone(d.anime),
     extra:Array.isArray(c.extra)?c.extra.filter(a=>a&&Number.isFinite(Number(a.id))).map(a=>({id:Number(a.id),n:String(a.n||'?').slice(0,60)})):[],
-    budget:clampN(c.budget,10,10000,d.budget),size:clampN(c.size,1,10,d.size),timer:clampN(c.timer,0,120,d.timer),auto:c.auto===true,showLv:c.showLv===true,noRepeat:c.noRepeat!==false,wheelMode:['ten','all','groups'].includes(c.wheelMode)?c.wheelMode:(c.wheelAll===false?'ten':d.wheelMode),mix:c.mix!==false,
+    budget:clampN(c.budget,10,10000,d.budget),size:clampN(c.size,1,10,d.size),timer:clampN(c.timer,0,120,d.timer),auto:c.auto===true,showLv:c.showLv===true,lvRel:c.lvRel===true,openAll:c.openAll===true,freeDrag:c.freeDrag===true,bounty:c.bounty===true,norm:c.norm!==false,noRepeat:c.noRepeat!==false,wheelMode:['ten','all','groups'].includes(c.wheelMode)?c.wheelMode:(c.wheelAll===false?'ten':d.wheelMode),mix:c.mix!==false,
     skips:{on:k.on===true,start:clampN(k.start,0,20,d.skips.start),who:k.who==='all'?'all':'spinner',when:k.when==='any'?'any':'first',buy:!!k.buy,price:clampN(k.price,0,10000,d.skips.price),inc:clampN(k.inc,0,10000,d.skips.inc)},
     reserve:c.reserve!==false,broke:c.broke==='empty'?'empty':'gift',
     roles:(r=>({on:r.on===true,choose:r.choose!==false,names:Array.isArray(r.names)?r.names.slice(0,10).map(x=>String(x||'').slice(0,24)):[],icons:Array.isArray(r.icons)?r.icons.slice(0,10).map(x=>String(x||'').slice(0,8)):[],cols:Array.isArray(r.cols)?r.cols.slice(0,10).map(x=>/^#[0-9a-f]{6}$/i.test(x)?x:''):[]}))(c.roles&&typeof c.roles==='object'?c.roles:{}),
@@ -2158,14 +2271,19 @@ function newState(){
 function bid(pid,v){
   const p=P(pid);if(st.phase!=='bid'||!p||!Number.isFinite(v))return;
   v=Math.floor(v);
-  if(v<=st.cur.price||v<1||v>maxBid(p)||p.team.length>=st.cfg.size||st.cur.leader===pid)return;
+  if(v<=st.cur.price||v<1||v>maxBid(p)||p.team.length>=st.cfg.size||st.cur.leader===pid||!canOpen(p))return;
   st.cur.price=v;st.cur.leader=pid;
   if(st.cfg.timer>0){const ext=Math.min(st.cfg.timer,10)*1000;if(st.cur.deadline-Date.now()<ext){st.cur.deadline=Date.now()+ext;st.cur.total=ext}}
   st.cur.hist=[{p:pid,v},...st.cur.hist].slice(0,4);
   logA('bid',{p:pid,v,c:st.cur.c.n});
   if(!checkClose())broadcast();
 }
-const canPass=p=>!(st.cur.price===0&&p.id===st.cur.by&&P(st.cur.by));
+// «Passo» serve solo a dire «non lo voglio» quando qualcuno ha già offerto
+const canPass=p=>st.cur.price>0&&st.cur.leader!==p.id;
+// di base la prima offerta la fa chi ha girato (se può offrire); con l'opzione, chiunque
+const canOpen=p=>{if(st.cur.price>0||st.cfg.openAll||p.id===st.cur.by)return true;const s=P(st.cur.by);return !s||s.team.length>=st.cfg.size||maxBid(s)<1};
+// asta ferma perché chi deve ancora decidere non è collegato
+const stuck=()=>{if(st.phase!=='bid')return false;const s=stillIn().filter(p=>st.cur.price>0||canOpen(p));return !!s.length&&s.every(p=>!p.online&&!p.local&&!p.host)};
 const stillIn=()=>st.players.filter(p=>p.id!==st.cur.leader&&p.team.length<st.cfg.size&&!st.cur.passed.includes(p.id)&&maxBid(p)>st.cur.price);
 // si chiude quando nessuno può più rilanciare; se è rimasto solo chi ha girato e nessuno ha offerto, il personaggio va a lui per 1
 function checkClose(){if(st.phase!=='bid')return false;const s=stillIn();if(s.length&&!(st.cur.price===0&&!st.cur.leader&&s.length===1&&s[0].id===st.cur.by))return false;sold();return true}
@@ -2174,6 +2292,26 @@ function pass(pid){
   if(!canPass(p))return;
   st.cur.passed.push(pid);logA('pass',{p:pid,c:st.cur.c.n});
   if(!checkClose())broadcast();
+}
+/* taglia: crediti messi da chi vuole che il personaggio vada a un altro. Li riceve chi lo vince; tornano indietro se lo vince chi li ha messi o se nessuno lo prende */
+const btyOf=()=>Object.entries(st.cur?.bty||{}).reduce((a,[,v])=>a+v,0);
+function addBounty(pid,v){
+  const p=P(pid);if(!st.cfg.bounty||st.phase!=='bid'||!p||st.cur.gift||!Number.isFinite(v))return;
+  v=Math.floor(v);if(v<1||v>maxBid(p))return;
+  p.budget-=v;(st.cur.bty||(st.cur.bty={}))[pid]=(st.cur.bty[pid]||0)+v;
+  logA('bty',{p:pid,v,c:st.cur.c.n});broadcast();
+}
+function settleBounty(w){
+  const b=st.cur?.bty;if(!b)return 0;let got=0;
+  for(const [id,v] of Object.entries(b)){const o=P(id);if(!o)continue;if(w&&w.id!==id){w.budget+=v;got+=v}else o.budget+=v}
+  st.cur.bty=null;return got;
+}
+function bountyHTML(){
+  if(!st.cfg.bounty||st.cur.gift)return '';
+  const b=Object.entries(st.cur.bty||{}),p=P(myPid()),tot=btyOf();
+  const mx=p?maxBid(p):0;
+  return `<div class="bty"><div class="btyH"><b>🎁 Incentivo${tot?`: <span class="money">${tot}</span>`:''}</b><small>${tot?b.map(([id,v])=>`${esc(P(id)?.name||'?')} ${v}`).join(' · ')+' · va a chi lo vince (non a chi l\'ha messa)':'paga perché lo prenda un altro: i crediti vanno a chi lo vince insieme al personaggio'}</small></div>
+    ${p?`<div class="row">${[1,5,10].map(x=>`<button type="button" class="ghost btyB" data-v="${x}"${x>mx?' disabled':''}>+${x}</button>`).join('')}</div>`:''}</div>`;
 }
 function canSkip(p){
   const k=st.cfg.skips;if(!k.on||st.phase!=='bid'||!p)return false;
@@ -2186,6 +2324,7 @@ function useSkip(pid){
   const p=P(pid);if(!canSkip(p))return;st.respin=true;
   if(p.skips>0){p.skips--;logA('skip',{p:pid,c:st.cur.c.n})}
   else{const cost=skipCost(p);p.budget-=cost;p.bought=(p.bought||0)+1;logA('skipbuy',{p:pid,c:st.cur.c.n,v:cost})}if(!st.cfg.noRepeat)st.pool.push(st.cur.c);
+  settleBounty(null);
   st.last={c:st.cur.c,winner:null,price:0,skippedBy:pid};
   st.cur=null;st.phase='sold';broadcast();afterResult();
 }
@@ -2210,19 +2349,23 @@ async function startGame(){
     if(DB[a.id]){
       const o=limOf(cfg,a.id),l=dbPool(a.id,o,cfg);
       if(!l.length){toast(`${a.n}: nessun personaggio con questi limiti`);continue}
-      await dbLoadImgs(a.id,l.map(x=>x.c),DB[a.id].ts!=null&&o.arc<DB[a.id].ts,step,a.n).catch(()=>{});
-      for(const {c,lv} of l){const k=DB[a.id].w+':'+c.title;if(seenN.has(k))continue;seenN.add(k);const id='d'+a.id+'_'+c.i;ids.add(id);pool.push({id,n:nameAt(c,o.arc),a:a.n,img:dbImg(a.id,c,o.arc),lv})}
+      await dbLoadImgs(a.id,l.map(x=>x.c),o.arc,step,a.n).catch(()=>{});
+      for(const {c,lv} of l){const k=DB[a.id].w+':'+c.title;if(seenN.has(k))continue;seenN.add(k);const id='d'+a.id+'_'+c.i;ids.add(id);pool.push({id,n:nameAt(c,o.arc),a:a.n,img:dbImg(a.id,c,o.arc),lv,aid:a.id})}
       continue;
     }
     if(!got[a.id]){failed.push(a.n);continue}
     let list=got[a.id];
-    if(vsOn&&a.id<0){
+    if(a.id<0&&!isPeople(a.id)){
+      // anime, film e serie cercati: la potenza si calcola da sola dalla VS Battles Wiki, sulla stessa scala degli altri
       await vsbLoad(list,a.n,step);
-      list=list.filter(c=>{const v=vsbCache[c.n+'|'+a.n];return v>=0&&(vs.min<0||v>=vs.min)&&(vs.max<0||v<=vs.max)}).map(c=>({...c,lv:VSB[vsbCache[c.n+'|'+a.n]]}));
+      const tv=c=>{const v=vsbCache[c.n+'|'+a.n];return v>=0?v:-1};
+      if(vsOn)list=list.filter(c=>{const v=tv(c);return v>=0&&(vs.min<0||v>=vs.min)&&(vs.max<0||v<=vs.max)});
+      list=list.map(c=>{const v=tv(c);return v>=0?{...c,lv:VSB[v],vi:v}:c});
     }
     for(const c of list)if(!ids.has(c.id)){ids.add(c.id);pool.push(c)}
   }
   if(!pool.length){st.phase='lobby';errMsg='Non riesco a scaricare i personaggi. Controlla internet e riprova tra un minuto.';broadcast();return}
+  normPool(pool);{const v=pool.map(c=>c.lv).filter(x=>typeof x==='number');st.pr=v.length?[Math.min(...v),Math.max(...v)]:null}
   if(failed.length)toast('Non sono riuscito a caricare: '+failed.join(', '));
   const need=st.players.length*st.cfg.size;
   if(pool.length<need){st.phase='lobby';errMsg=`Servono almeno ${need} personaggi, ne ho trovati ${pool.length}. Aggiungi anime o riduci la squadra.`;broadcast();return}
@@ -2234,6 +2377,59 @@ async function startGame(){
   broadcast();
   if(st.cfg.auto)setTimeout(spin,1500);
 }
+/* POTENZA TRA ANIME DIVERSI
+   Nei dati ogni anime ha la sua scala 0-100 (0 = persona qualunque, 100 = il più forte di quell'anime).
+   CURVE la porta su una scala unica, uguale per tutti: 1 = persona normale, 99 = i più forti degli altri anime; Saitama è a 115, fuori scala apposta.
+   Ogni anime ha la sua curva [livello nell'anime, livello comune], non un solo moltiplicatore: in certi anime già i
+   combattenti medi radono al suolo città (Naruto, Bleach, Dragon Ball), in altri quasi tutti restano «umani» e solo
+   il boss finale è fuori scala (Fullmetal Alchemist, JoJo, L'attacco dei giganti).
+   Taratura: livelli della VS Battles Wiki letti per circa 800 personaggi dei 19 anime (dicembre 2026) e confrontati
+   fascia per fascia con i nostri; dove la wiki è palesemente gonfiata o mette tutto il cast allo stesso livello
+   (Fairy Tail, Dragon Ball Super, i vertici di Bleach) ho smorzato. È la stessa scala di vsbG, quella usata per gli
+   anime aggiunti con la ricerca: così preparati e cercati si possono confrontare.
+   Restano stime da fan, non misure: l'ordine dentro ogni anime è il nostro, il confronto tra anime è indicativo. */
+const CURVE={
+  30276:[[10,6],[25,25],[50,44],[70,60],[85,70],[90,75],[96,90],[100,115]], // One Punch Man: Saitama è fuori scala apposta (115): vince sempre, quindi nemmeno tre personaggi da 99 lo raggiungono
+  30694:[[10,8],[30,62],[50,80],[70,89],[90,95],[100,99]],                  // Dragon Ball Super
+  813:[[10,8],[25,55],[60,80],[90,87],[100,91]],                            // Dragon Ball Z
+  269:[[10,10],[25,42],[60,63],[88,72],[100,88]],                           // Bleach
+  6702:[[10,8],[25,35],[60,58],[90,70],[100,85]],                           // Fairy Tail
+  1735:[[10,10],[25,32],[60,54],[85,67],[100,80]],                          // Naruto
+  52299:[[10,3],[25,10],[50,24],[66,32],[85,45],[92,62],[100,78]],          // Solo Leveling
+  21:[[10,6],[25,22],[45,42],[70,55],[90,69],[100,75]],                     // One Piece
+  5114:[[25,8],[60,17],[85,22],[92,35],[100,72]],                           // Fullmetal Alchemist
+  34572:[[10,8],[25,32],[50,50],[75,60],[100,70]],                          // Black Clover
+  31964:[[10,4],[25,16],[50,28],[70,40],[90,56],[100,64]],                  // My Hero Academia
+  44511:[[10,5],[25,16],[50,24],[70,28],[86,41],[94,51],[100,56]],          // Chainsaw Man
+  11061:[[10,3],[25,11],[60,25],[90,38],[100,52]],                          // Hunter x Hunter
+  52991:[[10,3],[25,12],[55,28],[80,40],[100,52]],                          // Frieren
+  40748:[[10,4],[25,13],[50,23],[80,38],[100,58]],                          // Jujutsu Kaisen
+  14719:[[25,7],[60,16],[85,23],[92,33],[100,46]],                          // JoJo
+  16498:[[25,7],[60,17],[90,26],[100,42]],                                  // L'attacco dei giganti
+  38000:[[25,11],[50,18],[65,27],[85,33],[100,40]],                         // Demon Slayer
+  37521:[[25,4],[60,8],[80,12],[100,13]]                                    // Vinland Saga
+};
+function curveG(aid,lv){
+  const k=CURVE[aid];if(!k)return 1+lv*.69; // anime senza curva: scala prudente fino a ~70
+  let x0=0,y0=1;for(const [x,y] of k){if(lv<=x)return y0+(y-y0)*(lv-x0)/(x-x0||1);x0=x;y0=y}return y0;
+}
+// livelli VS Battles (anime aggiunti a mano) sulla stessa scala
+const vsbG=i=>{const t=VSB[i]||'';const m={'10-C':1,'10-B':2,'10-A':3,'9-C':5,'9-B':8,'9-A':12,'8-C':18,'High 8-C':20,'8-B':23,'8-A':26,'Low 7-C':29,'7-C':32,'High 7-C':35,'Low 7-B':38,'7-B':41,'7-A':45,'High 7-A':48,'6-C':51,'High 6-C':53,'Low 6-B':55,'6-B':57,'High 6-B':60,'6-A':63,'High 6-A':66,'5-C':69,'Low 5-B':71,'5-B':74,'5-A':77,'High 5-A':79,'Low 4-C':81,'4-C':83,'High 4-C':85,'4-B':87,'4-A':89,'3-C':91,'3-B':92,'3-A':93,'High 3-A':94,'Low 2-C':95,'2-C':96,'2-B':96.5,'2-A':97};return m[t]??(i<3?0:i>=45?99:null)};
+function normPool(pool){
+  // valore assoluto di ogni personaggio: il suo livello in quel punto della storia, portato sulla scala comune a tutti gli anime.
+  // Non dipende da quali altri anime sono in partita: lo stesso personaggio allo stesso arco vale sempre uguale
+  for(const c of pool){let g=null;if(c.aid!=null&&typeof c.lv==='number')g=curveG(c.aid,c.lv);else if(c.vi!=null)g=vsbG(c.vi);if(g!=null){c.raw=c.lv;c.g=g;c.lv=Math.round(g*10)/10}}
+}
+// La potenza che si vede e si somma. Nei dati ogni personaggio ha un livello 0-100 dove 10 livelli in più = forza doppia;
+// qui diventa un numero solo che si può sommare: Saitama (115, fuori scala) vale 100.000, livello 99 = 32.988, livello 60 = 2.210, livello 20 = 138.
+// Così due personaggi da 60 non valgono uno da 100.
+const powPts=v=>Math.max(1,Math.round(100000*Math.pow(2,(v-115)/10)));
+/* Scontro tra due squadre: quanto «pesa» la squadra A contro la squadra B.
+   Ogni personaggio di A conta per intero se è forte almeno quanto il più forte di B; se è più debole conta molto meno,
+   col quadrato del rapporto (potenza 1/10 del più forte avversario = conta 1/100). Così 400 Buggy non valgono Saitama,
+   mentre tra pari il numero conta. a e b sono elenchi di punti (powPts). */
+const duel=(a,b)=>{if(!a.length)return 0;const mb=b.length?Math.max(...b):0;let t=0;for(const x of a)t+=mb>x?x*(x/mb)*(x/mb):x;return t};
+const teamPow=p=>{let s=0,u=0;for(const c of p.team){const v=typeof c.lv==='number'?c.lv:c.g!=null?c.g:null;if(v==null)u++;else s+=powPts(v)}return {s:Math.round(s),u}};
 const allFull=()=>!st.players.some(active);
 function upNext(){
   if(st.respin&&P(st.turn)&&active(P(st.turn)))return st.turn;
@@ -2321,7 +2517,8 @@ function sold(skip){
   logA(w?(gift?'gift':auto?'auto':'sold'):'discard',{p:w?.id,c:c.n,v:st.cur.price});
   if(w){w.budget-=st.cur.price;addToTeam(w,{...c,price:st.cur.price})}
   else if(!st.cfg.noRepeat)st.pool.push(c);
-  st.last={c,winner:w?w.id:null,price:st.cur.price,gift};
+  const bty=settleBounty(w);if(bty)logA('btyget',{p:w.id,v:bty,c:c.n});
+  st.last={c,winner:w?w.id:null,price:st.cur.price,gift,bty};
   st.cur=null;st.phase='sold';broadcast();afterResult();
 }
 /* ruoli: ogni posto della squadra ha un ruolo. Chi vince sceglie dove metterlo (o si riempiono in ordine) */
@@ -2525,14 +2722,21 @@ function drawWheel(a){
   let run=null;const flush=()=>{if(run){wedge(run.d0,run.d1);g.fillStyle=run.col;g.fill();run=null}};
   for(const p of parts){if(p.d1-p.d0<2&&run&&run.col===p.col&&Math.abs(run.d1-p.d0)<.01){run.d1=p.d1;continue}flush();run={d0:p.d0,d1:p.d1,col:p.col}}flush();
   // foto e nomi solo dove lo spicchio è abbastanza grande
-  for(const p of parts){
-    const sp=p.d1-p.d0;if(sp<3.2||p.nolab)continue;const c=p.c,mid=(p.d0+p.d1)/2;
-    const u=sp>=9&&okImg(c.img),im=u&&wImg(u);
-    if(im){g.save();wedge(p.d0,p.d1);g.clip();g.translate(C,C);g.rotate(mid*Math.PI/180);
-const bw=2*R*Math.sin(Math.min(sp,180)*Math.PI/360)+4;coverImg(g,im,-bw/2,-R,bw,R);g.restore();
-      g.save();wedge(p.d0,p.d1);const gr=g.createRadialGradient(C,C,R*.25,C,C,R);gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(.55,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.45)');g.fillStyle=gr;g.fill();
-      if(c.kind){g.globalAlpha=.3;g.fillStyle=p.col;g.fill()}g.restore()}
-    if(sp<4.5&&!p.cut&&n<=24)continue;
+  // uno spicchio che passa dal fondo della ruota è spezzato in due parti: la foto si disegna una volta sola su tutte e due,
+  // altrimenti in basso resta un pezzo vuoto con una linea verticale fissa
+  const pics=[];
+  for(let j=0;j<parts.length;j++){const p=parts[j];if(p.cut){const q=parts[j+1];pics.push({c:p.c,col:p.col,d0:p.d0,d1:p.d1+(q.d1-q.d0)});j++}else pics.push(p)}
+  for(const p of pics){
+    const sp=p.d1-p.d0;if(sp<9)continue;const c=p.c,mid=(p.d0+p.d1)/2,u=okImg(c.img),im=u&&wImg(u);if(!im)continue;
+    g.save();wedge(p.d0,p.d1);g.clip();g.translate(C,C);g.rotate(mid*Math.PI/180);
+    if(sp>180)coverImg(g,im,-R,-R,2*R,2*R);else{const bw=2*R*Math.sin(sp*Math.PI/360)+4;coverImg(g,im,-bw/2,-R,bw,R)}g.restore();
+    g.save();wedge(p.d0,p.d1);const gr=g.createRadialGradient(C,C,R*.25,C,C,R);gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(.55,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.45)');g.fillStyle=gr;g.fill();
+    if(c.kind){g.globalAlpha=.3;g.fillStyle=p.col;g.fill()}g.restore();
+  }
+  // anche il nome si scrive una volta sola, al centro dello spicchio intero (non della parte più grande delle due)
+  for(const p of pics){
+    const sp=p.d1-p.d0;if(sp<3.2)continue;const c=p.c,mid=(p.d0+p.d1)/2;
+    if(sp<4.5&&n<=24)continue;
     g.save();g.translate(C,C);g.rotate((mid-90)*Math.PI/180);
     const fs=Math.max(9,Math.min(c.kind?19:18,sp*.55+6));
     g.font=`${c.kind||sp>14?800:700} ${fs}px Rubik,system-ui,sans-serif`;g.textAlign='right';g.textBaseline='middle';
@@ -2544,8 +2748,8 @@ const bw=2*R*Math.sin(Math.min(sp,180)*Math.PI/360)+4;coverImg(g,im,-bw/2,-R,bw,
   }
   // bordi tra gli spicchi (solo quelli visibili)
   g.strokeStyle='#0a0a12';
-  for(const p of parts){const sp=p.d1-p.d0;if(sp<1.2&&big)continue;g.lineWidth=sp>6?3:1.2;const [x,y]=[C+R*Math.cos(rad(p.d0)),C+R*Math.sin(rad(p.d0))];g.beginPath();g.moveTo(C,C);g.lineTo(x,y);g.stroke()}
-  if(winIdx>=0)for(const p of parts)if(p.i===winIdx){wedge(p.d0,p.d1,R-4);g.lineWidth=8;g.strokeStyle='#ffc83d';g.shadowColor='#ffc83d';g.shadowBlur=18;g.stroke();g.shadowBlur=0}
+  for(const p of pics){const sp=p.d1-p.d0;if(sp<1.2&&big)continue;g.lineWidth=sp>6?3:1.2;const [x,y]=[C+R*Math.cos(rad(p.d0)),C+R*Math.sin(rad(p.d0))];g.beginPath();g.moveTo(C,C);g.lineTo(x,y);g.stroke()}
+  if(winIdx>=0)for(const p of pics)if(items[winIdx]===p.c){wedge(p.d0,p.d1,R-4);g.lineWidth=8;g.strokeStyle='#ffc83d';g.shadowColor='#ffc83d';g.shadowBlur=18;g.stroke();g.shadowBlur=0}
   g.beginPath();g.arc(C,C,R,0,Math.PI*2);g.lineWidth=3;g.strokeStyle='#0a0a12';g.stroke();
   const vg=g.createRadialGradient(C,C,R*.2,C,C,R);vg.addColorStop(.7,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.35)');g.beginPath();g.arc(C,C,R,0,Math.PI*2);g.fillStyle=vg;g.fill();
   drawLens(a,items,S,k,cv);
@@ -2621,18 +2825,35 @@ function runWheel(){
     animWheel(g,g.t0,()=>{box.classList.remove('go');box.classList.add('done');$('wcap').innerHTML=`${g.items[g.idx].kind==='tier'?'Fascia':'Gruppo'}: <b style="color:var(--gold)">${esc(g.items[g.idx].n)}</b>`;tickSnd();wheelTo=setTimeout(stage2,Math.max(0,(w.t0-Date.now())/(replay?replay.speed:1)))});
   } else stage2();
 }
+/* ruota condivisa: chi la trascina manda la posizione, gli altri la vedono muoversi */
+let myDrag=false,liveLast=0,liveTo=0,liveTgt=null,liveRaf=0;
+function livePub(a){
+  if(!cli||!code||!['host','guest'].includes(role))return;
+  const t=performance.now();clearTimeout(liveTo);
+  if(t-liveLast<50){liveTo=setTimeout(()=>livePub(a),55-(t-liveLast));return}
+  liveLast=t;try{cli.publish(TOPIC+code+'/live',JSON.stringify({pid:me.pid,a:Math.round(a*10)/10}),{qos:0})}catch{}
+}
+function onLive(d){
+  if(!d||d.pid===me.pid||myDrag||!Number.isFinite(d.a)||!['ready','sold'].includes(st?.phase))return;
+  const b=$('wbox');if(!b||b.classList.contains('go'))return;
+  liveTgt=d.a;if(liveRaf)return;
+  const step=()=>{if(liveTgt==null||myDrag||!$('wbox')){liveRaf=0;return}let df=liveTgt-wheelAngle;df=((df%360)+540)%360-180;
+    if(Math.abs(df)<.2){setRot(liveTgt);liveRaf=0;return}setRot(wheelAngle+df*.35);liveRaf=requestAnimationFrame(step)};
+  liveRaf=requestAnimationFrame(step);
+}
 /* spinta a mano: trascina la ruota e lasciala andare */
-function canSpinHere(){const nx=upNext();const p=P(nx);return !!p&&!st.cfg.auto&&(nx===me.pid||role==='host')}
+function canSpinHere(){const nx=upNext();const p=P(nx);return !!p&&!st.cfg.auto&&(nx===me.pid||hostFor(p))}
 function bindDrag(){
-  const box=$('wbox');if(!box||!canSpinHere())return;
+  const box=$('wbox'),turn=canSpinHere();if(!box||!turn&&!(st.cfg.freeDrag&&['host','guest'].includes(role)))return;
   box.classList.add('grab');
   let drag=null;
   const ang=e=>{const r=box.getBoundingClientRect();if(view==='cards')return (e.clientX-r.left)/r.width*200;return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI};
-  box.onpointerdown=e=>{if(!['ready','sold'].includes(st.phase))return;e.preventDefault();box.setPointerCapture(e.pointerId);drag={last:ang(e),hist:[{t:performance.now(),a:wheelAngle}]};box.classList.add('dragging')};
-  box.onpointermove=e=>{if(!drag)return;const a=ang(e);let d=a-drag.last;if(d>180)d-=360;if(d<-180)d+=360;drag.last=a;setRot(wheelAngle+d);const t=performance.now();drag.hist.push({t,a:wheelAngle});drag.hist=drag.hist.filter(h=>t-h.t<120)};
+  box.onpointerdown=e=>{if(!['ready','sold'].includes(st.phase))return;e.preventDefault();box.setPointerCapture(e.pointerId);drag={last:ang(e),hist:[{t:performance.now(),a:wheelAngle}]};myDrag=true;box.classList.add('dragging')};
+  box.onpointermove=e=>{if(!drag)return;const a=ang(e);let d=a-drag.last;if(d>180)d-=360;if(d<-180)d+=360;drag.last=a;setRot(wheelAngle+d);livePub(wheelAngle);const t=performance.now();drag.hist.push({t,a:wheelAngle});drag.hist=drag.hist.filter(h=>t-h.t<120)};
   box.onpointerup=box.onpointercancel=e=>{
     if(!drag)return;box.classList.remove('dragging');
-    const h=drag.hist,t=performance.now();drag=null;
+    const h=drag.hist,t=performance.now();drag=null;myDrag=false;
+    if(!turn)return; // chi non è di turno può solo spostarla, non lanciarla
     // velocità nell'ultimo tratto del gesto (gradi al millisecondo), così conta lo slancio finale
     const l=h[h.length-1],f=h.find(x=>l.t-x.t<=90&&l.t-x.t>=20)||h[0],v=(l.a-f.a)/Math.max(16,l.t-f.t);
     if(Math.abs(v)<.6){$('wcap').innerHTML='Spinta troppo debole: lanciala più forte!';return}
@@ -2699,7 +2920,7 @@ function unmarkPlayed(id){try{localStorage.setItem('asta-played-anime',JSON.stri
 function markPlayed(ids){const l=[...new Set([...ids,...playedAnime()])];try{localStorage.setItem('asta-played-anime',JSON.stringify(l.slice(0,60)))}catch{}}
 let coverBusy=false;const coverTried=new Set();
 async function loadCovers(list){
-  const need=list.filter(a=>!covers[a.id]&&!coverTried.has(a.id));if(coverBusy||!need.length)return;
+  const need=list.filter(a=>!covers[a.id]&&!coverTried.has(a.id)&&!isWd(a.id));if(coverBusy||!need.length)return;
   coverBusy=true;need.forEach(a=>coverTried.add(a.id));
   try{
     for(let i=0;i<need.length;i+=20){
@@ -2751,20 +2972,19 @@ function renderLobby(){
     ${host?`<div class="row" style="margin-top:10px"><input id="locN" maxlength="20" placeholder="Amico accanto a te senza telefono"><button type="button" class="ghost" id="bLoc" style="flex:0 0 auto">Aggiungi</button></div>`:''}
   </div>
   ${host?presetBar():''}</div><div class="lobR">
-  ${sec('anime','Anime',nA+(nA===1?' scelto':' scelti'),`${(()=>{const pl=playedAnime(),vis=all.filter(a=>host||c.anime.includes(a.id)),bigL=vis.filter(a=>c.anime.includes(a.id)||pl.includes(a.id)),smallL=vis.filter(a=>!bigL.includes(a));
+  ${sec('anime','Anime',nA+(nA===1?' scelto':' scelti'),`${(()=>{const pl=playedAnime(),vis=all.filter(a=>host||c.anime.includes(a.id)),bigL=vis.filter(a=>c.anime.includes(a.id)),smallL=vis.filter(a=>!bigL.includes(a));
       const isA=a=>!DB[a.id],tileH=a=>{const u=animeCover(a.id),au=isA(a);return `<button type="button" class="tile an${au?' auto':''}" data-id="${a.id}" aria-pressed="${c.anime.includes(a.id)}"${dis} style="--tc:${ACOL[hashS(a.n)%ACOL.length]}">${host?`<span class="tX" role="button" tabindex="0" data-id="${a.id}" aria-label="Togli ${esc(a.n)} dai preferiti">✕</span>`:''}${u?`<span class="tImg" style="background-image:url('${esc(u)}')"></span>`:`<span class="tIni">${esc(a.n.charAt(0))}</span>`}<b>${au?'<span class="autoB">AUTO</span>':''}${esc(a.n)}</b></button>`};
       const miniH=a=>{const u=animeCover(a.id);return `<button type="button" class="chip an miniA${isA(a)?' auto':''}" data-id="${a.id}" aria-pressed="false"${dis}>${u?`<span class="mImg" style="background-image:url('${esc(u)}')"></span>`:`<span class="mImg">${esc(a.n.charAt(0))}</span>`}${esc(a.n)}</button>`};
       const bigC=bigL.filter(a=>!isA(a)),bigA=bigL.filter(isA),smC=smallL.filter(a=>!isA(a)),smA=smallL.filter(isA);
       return `${bigC.length?`<div class="tiles">${bigC.map(tileH).join('')}</div>`:''}
       ${smC.length?`<div class="flab">${bigC.length?'Altri anime':'Scegli gli anime'}</div><div class="chips">${smC.map(miniH).join('')}</div>`:''}
-      ${bigA.length||smA.length?`<div class="autoSec"><div class="autoH"><b>Aggiunti con la ricerca</b><span>Dati automatici: personaggi e foto presi da AniList, niente archi, forza dalla VS Battles Wiki (poco precisa)</span></div>
+      ${bigA.length||smA.length?`<div class="autoSec"><div class="autoH"><b>Aggiunti con la ricerca</b><span>Dati automatici: anime da AniList; film, serie e persone famose da Wikidata (con la foto dell'attore). Niente archi; la potenza si calcola da sola dalla VS Battles Wiki quando parte la partita (indicativa, non per le persone vere)</span></div>
         ${bigA.length?`<div class="tiles">${bigA.map(tileH).join('')}</div>`:''}${smA.length?`<div class="chips" style="margin-top:${bigA.length?10:0}px">${smA.map(miniH).join('')}</div>`:''}</div>`:''}`})()}
-    ${host?`<div class="row" style="margin-top:12px"><input id="aq" placeholder="Aggiungi un altro anime"><button type="button" class="ghost" id="bAq" style="flex:0 0 auto">Cerca</button></div><div id="ares"></div>`:''}`)}
+    ${host?`<div class="row" style="margin-top:12px"><input id="aq" placeholder="Cerca anime, film, serie, cantanti…"><button type="button" class="ghost" id="bAq" style="flex:0 0 auto">Cerca</button></div><div id="ares"></div>`:''}`)}
   ${dbOn(c).length?sec('lim','Archi e potenza',limSum(c),limBoxHTML(c,dis)):''}
   ${c.extra.some(a=>c.anime.includes(a.id))?sec('vsb','Anime aggiunti da te',vsbSum(c),vsbBoxHTML(c,dis)):''}
-  ${sec('game','Partita',`${c.budget} crediti · squadre da ${c.size} · ${c.timer?c.timer+' s':'tempo libero'}`,`<div class="grid2">
+  ${sec('game','Partita',`${c.budget} crediti · squadre da ${c.size}${c.roles.on?' con ruoli':''}${c.swaps.on?' · scambi':''} · ${c.timer?c.timer+' s':'tempo libero'}`,`<div class="grid2">
       <label class="f">Crediti a testa<input type="number" id="cB" min="10" max="10000" value="${c.budget}"${dis}></label>
-      <label class="f">Personaggi per squadra<input type="number" id="cS" min="1" max="10" value="${c.size}"${dis}></label>
       <label class="f">Tempo per offrire${sel('cT',c.timer,[[0,'Senza limite'],...[10,15,20,30,45,60].map(t=>[t,t+' secondi']),...([0,10,15,20,30,45,60].includes(c.timer)?[]:[[c.timer,c.timer+' secondi']])],dis)}</label>
     </div>
     <div class="flab">La ruota</div>
@@ -2774,12 +2994,21 @@ function renderLobby(){
       ${tg('cA',c.auto,'La ruota gira da sola',dis,'Spento: la gira a mano chi è di turno')}
       ${tg('cR',c.noRepeat,'Chi è già uscito non esce più',dis,'Spento: chi viene scartato o skippato può riuscire')}
       ${c.wheelMode==='all'?tg('cM',c.mix,'Mescola le posizioni a ogni giro',dis):''}
+      ${tg('cFD',c.freeDrag,'Tutti possono muovere la ruota',dis,'Spento: la tocca solo chi è di turno. Acceso: gli altri possono spostarla a mano, ma la lancia solo chi è di turno')}
       ${tg('cL',c.showLv,'Mostra la potenza dei personaggi',dis)}
+      ${c.showLv?tg('cLR',c.lvRel,'Solo un voto da 1 a 10',dis,'Spento: si vede la potenza precisa. Acceso: solo un voto indicativo, da 1 (il più debole in partita) a 10 (il più forte)'):''}
+
     </div>
+    <div class="flab">Offerte</div>
+    <div class="tgs" style="margin-top:0">${tg('cOA',c.openAll,'Tutti possono fare la prima offerta',dis,'Spento: la prima offerta la fa solo chi ha girato la ruota')}
+      ${tg('cBt',c.bounty,'Incentivo: paga perché lo prenda un altro',dis,'Metti crediti su un personaggio: chi lo vince (non tu) li riceve insieme a lui')}</div>
     <div class="flab">Crediti</div>
     <div class="tgs" style="margin-top:0">${tg('cRv',c.reserve,'Tieni 1 credito per ogni posto libero',dis,'Così nessuno resta con posti vuoti. Spento: puoi spendere tutto')}</div>
-    ${c.reserve?'':`<div class="modes two">${[['gift','Prende quello che esce','Chi finisce i crediti, quando gira, prende gratis il personaggio che esce. Niente skip.'],['empty','Resta con posti vuoti','Chi finisce i crediti esce dall\'asta e la sua squadra resta incompleta.']].map(([v,t,d])=>`<button type="button" class="mode bk${c.broke===v?' on':''}" data-b="${v}"${dis}><b>${t}</b><small>${d}</small></button>`).join('')}</div>`}`)}
-  ${sec('roles','Ruoli e scambi',c.roles.on?`ruoli attivi${c.roles.choose?' · scegli tu il posto':' · in ordine'}${c.swaps.on?' · scambi':''}`:'disattivati',rolesBoxHTML(c,dis))}
+    ${c.reserve?'':`<div class="modes two">${[['gift','Prende quello che esce','Chi finisce i crediti, quando gira, prende gratis il personaggio che esce. Niente skip.'],['empty','Resta con posti vuoti','Chi finisce i crediti esce dall\'asta e la sua squadra resta incompleta.']].map(([v,t,d])=>`<button type="button" class="mode bk${c.broke===v?' on':''}" data-b="${v}"${dis}><b>${t}</b><small>${d}</small></button>`).join('')}</div>`}
+    <div class="flab">Squadra, ruoli e scambi</div>
+    <label class="f">${c.roles.on?'Posti in squadra (uno per ruolo)':'Personaggi per squadra'}<input type="number" id="cS" min="1" max="10" value="${c.size}"${dis}></label>
+    ${c.roles.on?'<p class="muted small" style="margin:6px 2px 10px">Con i ruoli attivi questo numero è anche il numero dei ruoli.</p>':'<div style="height:10px"></div>'}
+    ${rolesBoxHTML(c,dis)}`)}
   ${sec('skip','Skip',skSum,`<div class="tgs" style="margin-top:0">${tg('kOn',k.on,'Skip attivi',dis)}
       ${k.on?`${tg('kW',k.who==='spinner','Solo chi ha girato la ruota può skippare',dis)}
       ${tg('kWh',k.when==='first','Solo prima che qualcuno offra',dis)}
@@ -2797,7 +3026,7 @@ function renderLobby(){
   const on=(id,f)=>{if($(id))$(id).onchange=()=>{f($(id).value);broadcast()}};
   on('cB',v=>c.budget=clampN(v,10,10000,c.budget));on('cS',v=>c.size=clampN(v,1,10,c.size));on('cT',v=>c.timer=clampN(v,0,120,0));
   const onT=(id,f)=>{if($(id))$(id).onchange=()=>{f($(id).checked);broadcast()}};
-  onT('cA',v=>c.auto=v);onT('cR',v=>c.noRepeat=v);onT('cL',v=>c.showLv=v);document.querySelectorAll('.mode[data-m]').forEach(b=>b.onclick=()=>{c.wheelMode=b.dataset.m;broadcast()});onT('cM',v=>c.mix=v);
+  onT('cA',v=>c.auto=v);onT('cR',v=>c.noRepeat=v);onT('cL',v=>c.showLv=v);onT('cLR',v=>c.lvRel=v);onT('cOA',v=>c.openAll=v);onT('cBt',v=>c.bounty=v);document.querySelectorAll('.mode[data-m]').forEach(b=>b.onclick=()=>{c.wheelMode=b.dataset.m;broadcast()});onT('cM',v=>c.mix=v);onT('cFD',v=>c.freeDrag=v);
   onT('kOn',v=>k.on=v);on('kS',v=>k.start=clampN(v,0,20,k.start));onT('kW',v=>k.who=v?'spinner':'all');onT('kWh',v=>k.when=v?'first':'any');
   onT('kB',v=>k.buy=v);on('kP',v=>k.price=clampN(v,0,10000,k.price));on('kI',v=>k.inc=clampN(v,0,10000,k.inc));
   onT('gS',v=>c.shown=v);onT('gF',v=>c.fighters=v);
@@ -2835,7 +3064,7 @@ function wantAvatars(id,o,extra){
   for(const w of ['minN','maxN']){const r=o[w]&&dbByTitle(id,o,o[w]);if(r)steps.push(r)}
   const need=[...steps,...(extra||[])].filter(c=>!dbImg(id,c,o.arc));
   const k=id+':'+o.arc+':'+need.length;if(!need.length||avBusy.has(k))return;avBusy.add(k);
-  dbLoadImgs(id,need,DB[id].ts!=null&&o.arc<DB[id].ts,null,animeName(id)).catch(()=>{}).finally(()=>{if(st?.phase==='lobby'&&!$('sheet'))renderLobby();if($('sheet'))$('sheet').dispatchEvent(new Event('refresh'))});
+  dbLoadImgs(id,need,o.arc,null,animeName(id)).catch(()=>{}).finally(()=>{if(st?.phase==='lobby'&&!$('sheet'))renderLobby();if($('sheet'))$('sheet').dispatchEvent(new Event('refresh'))});
 }
 function openPicker(id,o,w,done){
   closeSheet();
@@ -2893,13 +3122,13 @@ function limBoxHTML(c,dis){
     <div class="grid2" style="margin-top:12px">
       ${pickBtn('min')}${pickBtn('max')}
     </div>
-    <p class="muted" style="margin:10px 0 0"><b style="color:var(--ink)">${n}</b> personaggi di ${esc(animeName(id))} in gioco: solo chi è già comparso, con la potenza (da 0 a 100) che aveva in quel momento.</p>`;
+    <p class="muted" style="margin:10px 0 0"><b style="color:var(--ink)">${n}</b> personaggi di ${esc(animeName(id))} in gioco: solo chi è già comparso, con la potenza che aveva in quel momento.</p>`;
 }
 const vsbLabel=i=>{const t=VSB[i];const h=VSB_HINT[t.replace(/^(High|Low) /,'')];return t+(h?' · '+h:'')};
 function vsbSum(c){return c.vsb.min<0&&c.vsb.max<0?'nessun limite':'limiti VS Battles (indicativi)'}
 function vsbBoxHTML(c,dis){
   const idx=VSB.map((t,i)=>i).filter(i=>i>=3&&i<=45);
-  return `<p class="muted" style="margin:0 0 10px">Per gli anime che aggiungi con la ricerca non ho dati preparati. Se metti un limite, l'app prende in automatico i livelli dalla <b>VS Battles Wiki</b>: <b style="color:var(--gold)">non sono attendibili</b> (sono decisi dagli utenti, sono grossolani e non tengono conto degli archi), e chi non ha una scheda lì viene escluso.</p>
+  return `<p class="muted" style="margin:0 0 10px">Per gli anime che aggiungi con la ricerca la potenza si calcola da sola quando parte la partita: l'app legge la scheda di ogni personaggio sulla <b>VS Battles Wiki</b> e la porta sulla stessa scala degli altri anime. È <b style="color:var(--gold)">indicativa</b> (la decidono gli utenti, è grossolana e vale per il personaggio al suo massimo, senza archi); chi non ha una scheda resta senza potenza. Se metti un limite qui sotto, chi non ha una scheda viene escluso.</p>
     <div class="grid2">
       <label class="f">Forza minima${sel('vMin',c.vsb.min,[[-1,'Nessun limite'],...idx.map(i=>[i,'Almeno '+vsbLabel(i)])],dis)}</label>
       <label class="f">Forza massima${sel('vMax',c.vsb.max,[[-1,'Nessun limite'],...idx.map(i=>[i,'Al massimo '+vsbLabel(i)])],dis)}</label>
@@ -2988,9 +3217,10 @@ function fetchIdx(){
     idxBusy=null;
   })();
 }
-let remoteHits=[],remoteQ='',remoteT=0,searchSeq=0;
-function searchAnime(){clearTimeout(remoteT);liveSearch();remoteSearch($('aq')?.value.trim())}
-function onSearchInput(){fetchIdx();liveSearch();clearTimeout(remoteT);const q=$('aq').value.trim();if(q.length>=3)remoteT=setTimeout(()=>remoteSearch(q),550)}
+let remoteHits=[],remoteQ='',remoteT=0,searchSeq=0,wdHits=[],wdQd='',wdSeq=0;
+async function wdRemote(q){if(!q||q===wdQd)return;const my=++wdSeq;const l=await wdSearch(q).catch(()=>[]);if(my!==wdSeq)return;wdQd=q;wdHits=l;for(const x of l)if(x.c&&!covers[x.id])covers[x.id]=x.c;liveSearch()}
+function searchAnime(){clearTimeout(remoteT);liveSearch();const q=$('aq')?.value.trim();remoteSearch(q);wdRemote(q)}
+function onSearchInput(){fetchIdx();liveSearch();clearTimeout(remoteT);const q=$('aq').value.trim();if(q.length>=3)remoteT=setTimeout(()=>{remoteSearch(q);wdRemote(q)},550)}
 async function remoteSearch(q){
   if(!q||q===remoteQ)return;const my=++searchSeq;
   const d=await alQuery('query($q:String){Page(perPage:8){media(search:$q,type:ANIME,sort:SEARCH_MATCH){id idMal popularity title{romaji english} synonyms coverImage{medium}}}}',{q}).catch(()=>null);
@@ -3010,9 +3240,11 @@ function liveSearch(){
   const best=Math.max(mine[0]?.s||0,found[0]?.s||0),sel=st.cfg.anime;
   const rowC=a=>`<div class="res cur"><span class="resI" style="background-image:url('${esc(animeCover(a.id))}')"></span><b style="flex:1">${esc(a.n)}<small class="resT">già pronto · con archi e potenza</small></b><button type="button" class="chip an" data-id="${a.id}" aria-pressed="${sel.includes(a.id)}">${sel.includes(a.id)?'Scelto ✓':'Scegli'}</button></div>`;
   const rowA=({it})=>DB[it.mal]?rowC({id:it.mal,n:ANIME.find(x=>x.id===it.mal)?.n||it.n}):`<div class="res">${it.c?`<img src="${esc(it.c)}" alt="" loading="lazy">`:'<span class="resI"></span>'}<b style="flex:1">${esc(it.n)}<small class="resT auto">automatico${it.r&&normT(it.r)!==normT(it.n)?' · '+esc(it.r.slice(0,40)):''}</small></b><button type="button" class="chip addA" data-id="${-it.id}" data-n="${esc(it.n)}">${sel.includes(-it.id)?'Aggiunto ✓':'Aggiungi'}</button></div>`;
+  const wd=wdQd&&normT(wdQd)===qn?wdHits:[];
+  const rowW=x=>`<div class="res">${x.c?`<img src="${esc(x.c)}" alt="" loading="lazy">`:`<span class="resI"></span>`}<b style="flex:1">${esc(x.n)}<small class="resT auto">${x.job?'persone vere · ':'film, serie o saga · '}${esc(String(x.d).slice(0,60))}</small></b><button type="button" class="chip addA" data-id="${x.id}" data-n="${esc(x.n)}">${sel.includes(x.id)?'Aggiunto ✓':'Aggiungi'}</button></div>`;
   const busy=!animeIdx||idxBusy;
-  box.innerHTML=mine.length||found.length?`${best<.9?'<p class="muted small" style="margin:8px 0 2px">Forse cercavi:</p>':''}${mine.map(x=>rowC(x.a)).join('')}${found.map(rowA).join('')}${busy?'<p class="muted small"><span class="spin"></span>Carico l\'elenco completo degli anime…</p>':''}`
-    :busy?'<p class="muted"><span class="spin"></span>Cerco…</p>':'<p class="muted">Nessun risultato. Prova a scrivere il nome in inglese o in giapponese.</p>';
+  box.innerHTML=mine.length||found.length||wd.length?`${best<.9?'<p class="muted small" style="margin:8px 0 2px">Forse cercavi:</p>':''}${mine.map(x=>rowC(x.a)).join('')}${found.map(rowA).join('')}${wd.length?`<p class="muted small" style="margin:10px 0 2px">Non solo anime:</p>${wd.map(rowW).join('')}`:''}${busy?'<p class="muted small"><span class="spin"></span>Carico l\'elenco completo degli anime…</p>':''}`
+    :busy?'<p class="muted"><span class="spin"></span>Cerco…</p>':'<p class="muted">Nessun risultato. Prova a scrivere il nome in inglese, oppure un mestiere al singolare (cantante, calciatore).</p>';
 }
 function copy(t,msg){
   const done=()=>toast(msg||'Copiato!');
@@ -3029,18 +3261,20 @@ function nextWheelHTML(){
   let cap,btn='';
   if(st.cfg.auto)cap=`<span class="spin"></span>Ora gira <b style="color:${pcol(nx)}">${esc(nx.name)}</b>…`;
   else if(me1){cap=`Trascina la ruota con il dito e lasciala andare: più forte la lanci, più gira`;btn='Oppure tocca qui per girarla'}
-  else if(host){cap=`Tocca a <b style="color:${pcol(nx)}">${esc(nx.name)}</b>${nx.local?': trascina la ruota per lui':''}`;btn='Gira per '+nx.name}
+  else if(host&&hostFor(nx)){cap=`Tocca a <b style="color:${pcol(nx)}">${esc(nx.name)}</b>${nx.local?': trascina la ruota per lui':' (non è collegato): puoi girare tu per lui'}`;btn='Gira per '+nx.name}
   else cap=`Tocca a <b style="color:${pcol(nx)}">${esc(nx.name)}</b> girare la ruota`;
   if(!st.next)return `<p class="wheelCap">${cap}</p>${btn?`<button type="button" class="gold wide" id="bSpin" style="margin-top:12px">${esc(btn)}</button>`:''}`;
   curItems=st.next.items;lensLast=-1;
   const gk=st.next.items[0]?.kind,sub=gk?`<p class="muted center small" style="margin:4px 0 0">${gk==='tier'?'Primo giro: la fascia di forza · secondo giro: il personaggio':gk==='anime'?'Primo giro: l\'anime · secondo giro: il personaggio':'Primo giro: il gruppo · secondo giro: il personaggio'}. Spicchi grandi quanto il gruppo: tutti hanno le stesse probabilità.</p>`:'';
-  return `${me1&&!st.cfg.auto?'<div class="turnBanner">🎯 Tocca a te!</div>':''}${viewBar()}${lensHTML(st.next.items)}<div class="wheelBox v-${view}" id="wbox">${PTR}${wheelSVG(st.next.items,hubOf(nx.id))}</div><p class="wheelCap" id="wcap">${cap}</p>${sub}${legendHTML(st.next.items)}${btn?`<p class="center" style="margin:6px 0 0"><button type="button" class="ghost x" id="bSpin">${esc(btn)}</button></p>`:''}`;
+  const left=st.pool?st.pool.length:st.poolN,shownN=st.next.items[0]?.kind?st.next.items.reduce((a,g)=>a+(g.cnt||0),0):st.next.items.length;
+  return `${me1&&!st.cfg.auto?'<div class="turnBanner">🎯 Tocca a te!</div>':''}<p class="wcnt">🎡 Ancora in gioco: <b>${left}</b> personaggi${shownN&&shownN<left?` · nella ruota ora: <b>${shownN}</b>`:''}</p>${viewBar()}${lensHTML(st.next.items)}<div class="wheelBox v-${view}" id="wbox">${PTR}${wheelSVG(st.next.items,hubOf(nx.id))}</div><p class="wheelCap" id="wcap">${cap}</p>${sub}${legendHTML(st.next.items)}${btn?`<p class="center" style="margin:6px 0 0"><button type="button" class="ghost x" id="bSpin">${esc(btn)}</button></p>`:''}`;
 }
-const cLabel=c=>c.a+(st.cfg.showLv&&c.lv!=null?(typeof c.lv==='number'?' · potenza '+c.lv:' · VS Battles '+c.lv):'');
+const relPow=v=>{const r=st.pr;if(!r||!(r[1]>r[0]))return 10;return Math.max(1,Math.min(10,Math.round(1+9*(v-r[0])/(r[1]-r[0]))))};
+const cLabel=c=>c.a+(st.cfg.showLv&&typeof c.lv==='number'?(st.cfg.lvRel?' · forza '+relPow(c.lv)+'/10':' · potenza '+powPts(c.lv).toLocaleString('it-IT')):'');
 function stageHTML(){
   const ph=st.phase;
   if(ph==='loading')return `<div class="panel center" style="padding:40px 18px"><p><span class="spin"></span>${esc(role==='host'?loadMsg:'Si preparano i personaggi…')}</p></div>`;
-  if(ph==='ready')return `<p class="muted center" style="margin:0 0 8px">Tutto pronto: ${st.poolN??st.pool.length} personaggi in gioco</p>${nextWheelHTML()}`;
+  if(ph==='ready')return `<p class="muted center" style="margin:0 0 8px">Tutto pronto!</p>${nextWheelHTML()}`;
   if(ph==='spin'){const w=st.wheel,by=P(w.by),first=w.g&&Date.now()<w.t0,items=first?w.g.items:w.items;curItems=items;lensLast=-1;
     const cap=(by?`Gira <b style="color:${pcol(by)}">${esc(by.name)}</b>`:'La ruota gira')+(first?(w.g.items[0].kind==='tier'?': prima la fascia di forza, poi il personaggio':': prima l\'anime, poi il personaggio'):'…');
     return `${viewBar()}${lensHTML(items)}<div class="wheelBox v-${view}${first?'':' swap'}" id="wbox" data-st="${first?1:2}">${PTR}${wheelSVG(items,hubOf(w.by))}</div><p class="wheelCap" id="wcap">${cap}</p>${legendHTML(items)}`}
@@ -3051,11 +3285,11 @@ function stageHTML(){
       <div class="bidHead"><div><div class="lbl">OFFERTA</div><div class="pr" id="pr">—</div></div><div class="lead" id="ld"></div></div>
       ${st.cfg.timer?'<div class="timer" id="tbar"><i id="tb"></i></div>':''}<div class="tl"><span id="hist"></span><span id="tl">${st.cfg.timer?'':'Tempo libero'}</span></div>
       <div id="bidBox"></div>
-      ${role==='host'?'<div class="row" style="margin-top:12px"><button type="button" class="ghost" id="bNow">Aggiudica ora</button><button type="button" class="ghost" id="bSkip">Scarta (host)</button></div>':''}`;
+`;
   }
   if(ph==='sold'){
     const l=st.last,w=l&&P(l.winner),sk=l&&P(l.skippedBy);
-    const res=sk?`<b style="color:${pcol(sk)}">${esc(sk.name)}</b> ha usato uno skip`:w?(l.gift?`a <b style="color:${pcol(w)}">${esc(w.name)}</b> gratis (era senza crediti)`:`a <b style="color:${pcol(w)}">${esc(w.name)}</b> per <b class="money">${l.price}</b>`):'nessuno l\'ha preso';
+    const res=sk?`<b style="color:${pcol(sk)}">${esc(sk.name)}</b> ha usato uno skip`:w?(l.gift?`a <b style="color:${pcol(w)}">${esc(w.name)}</b> gratis (era senza crediti)`:`a <b style="color:${pcol(w)}">${esc(w.name)}</b> per <b class="money">${l.price}</b>${l.bty?` · incassa l'incentivo di <b class="money">${l.bty}</b>`:''}`):'nessuno l\'ha preso';
     return `<div class="result${sk||!w?' gray':''}">${l&&okImg(l.c.img)?`<img src="${esc(l.c.img)}" alt="">`:'<i></i>'}<div><span class="stampS">${sk?'SKIP':w?'AGGIUDICATO':'SCARTATO'}</span><b>${esc(l?.c.n||'')}</b><span class="muted">${res}</span></div></div>
       ${st.place?placeHTML():allFull()||!(st.pool?st.pool.length:st.poolN)?'<p class="muted center">Squadre complete!</p>':nextWheelHTML()}`;
   }
@@ -3063,7 +3297,7 @@ function stageHTML(){
 }
 function placeHTML(){
   const p=P(st.place);if(!p)return '';const it=p.team.find(c=>c.slot===-1);if(!it)return '';
-  const mine=myPid()===p.id,can=mine||role==='host',sl=bySlot(p);
+  const mine=myPid()===p.id,can=mine||hostFor(p),sl=bySlot(p);
   return `<div class="panel place"><h3>${mine?`Dove metti <b>${esc(shortN(it.n))}</b>?`:`<b style="color:${pcol(p)}">${esc(p.name)}</b> sceglie il ruolo di <b>${esc(shortN(it.n))}</b>…`}</h3>
     ${can?`${!mine?`<p class="muted small" style="margin:-4px 0 10px">Puoi scegliere tu per ${esc(p.name)}.</p>`:''}<div class="plGrid">${sl.map((c,i)=>`<button type="button" class="ghost plB${c?'':' free'}" data-i="${i}"${c?' disabled':''} style="--rc:${roleCol(st.cfg,i)}"><b><span class="re">${roleIc(st.cfg,i)}</span> ${esc(roleN(st.cfg,i))}</b><small>${c?esc(shortN(c.n)):'libero'}</small></button>`).join('')}</div>`:'<p class="muted center"><span class="spin"></span>Aspetta la sua scelta.</p>'}</div>`;
 }
@@ -3083,13 +3317,14 @@ function bidBoxHTML(){
   if(st.cur.leader===p.id)return `${forSelect()}<p class="center" style="font-weight:800;font-size:18px;margin:14px 0 0;color:var(--gold)">${p.id===me.pid?'Sei in testa!':esc(p.name)+' è in testa!'}</p><p class="muted center" style="margin:4px 0 10px">${waitTxt()}</p>${wal}`;
   if(st.cur.passed.includes(p.id))return `${forSelect()}<p class="center" style="font-weight:800;font-size:18px;margin:14px 0 0">${p.id===me.pid?'Hai passato':esc(p.name)+' ha passato'}</p><p class="muted center" style="margin:4px 0 10px">${waitTxt()}</p>${wal}`;
   const sk=canSkip(p)?`<button type="button" class="ghost" id="bSk">${p.skips>0?`Skip gratis (${p.skips} rimasti)`:`Skip · costa ${skipCost(p)} crediti`}</button>`:'';
+  if(!canOpen(p)){const s=P(st.cur.by);return `${forSelect()}${wal}<p class="center" style="margin:14px 0 4px;font-weight:700">Aspetta la prima offerta di <b style="color:${pcol(s)}">${esc(s.name)}</b></p><p class="muted center" style="margin:0">Poi potrai rilanciare o dire «Passo».</p>${sk?`<div class="row" style="margin-top:10px">${sk}</div>`:''}`}
   if(mx<=price)return `${forSelect()}${wal}<p class="warn">Non ti bastano i crediti per superare ${price}.</p><div class="row" style="margin-top:10px">${canPass(p)?'<button type="button" class="ghost" id="bPass">Passo</button>':''}${sk}</div>`;
   const inc=st.cfg.budget<=200?[1,2,5,10]:[1,5,10,25];
   return `${forSelect()}${wal}<div class="bids">${inc.map((s,i)=>{const v=price+s,no=v>mx;return `<button type="button" class="${no?'ghost':i?'gold':''} bidB" data-v="${v}"${no?' disabled':''}>+${s}<small>${no?'troppo':'= '+v}</small></button>`}).join('')}</div>
     <div class="row" style="margin-top:10px"><input type="number" id="cv" min="${price+1}" max="${mx}" placeholder="Offri una cifra (da ${price+1} a ${mx})" inputmode="numeric"><button type="button" class="ghost" id="bCv" style="flex:0 0 auto">Offri</button></div>
     <p class="warn" id="cvW" hidden></p>
     <div class="row" style="margin-top:10px">${canPass(p)?'<button type="button" class="ghost" id="bPass">Passo</button>':''}${sk}</div>
-    ${!canPass(p)?`<p class="muted" style="margin:8px 0 0">L'hai girato tu: ${stillIn().filter(x=>x.id!==p.id).length?'se nessuno offre è tuo per 1 credito':'<b style="color:var(--ink)">nessun altro lo vuole</b>, prendilo per 1'}${canSkip(p)?' oppure usa uno skip':''}.</p>`:''}`;
+    ${price===0&&p.id===st.cur.by?`<p class="muted" style="margin:8px 0 0">L'hai girato tu: ${st.cfg.openAll?'se nessuno offre è tuo per 1 credito':'fai tu la prima offerta (anche solo 1), poi gli altri potranno rilanciare'}${canSkip(p)?'. Se non lo vuoi usa uno skip':''}.</p>`:price===0?'<p class="muted" style="margin:8px 0 0">«Passo» arriva dopo la prima offerta.</p>':''}`;
 }
 function waitTxt(){const n=stillIn().length;return st.cfg.timer?'Aspetta che qualcuno rilanci.':n?`Aspetto ${n===1?'1 giocatore':n+' giocatori'}: rilancio o «Passo».`:'Si chiude…'}
 const skOn=()=>st.cfg.skips.on;
@@ -3101,7 +3336,7 @@ function updateBid(){
   $('ld').innerHTML=l?`<div class="lbl">IN TESTA</div><span style="color:${pcol(l)}">${esc(l.name)}</span>`:'<div class="lbl">IN TESTA</div><span class="muted">nessuno</span>';
   $('hist').textContent=st.cur.hist.slice(1,3).map(h=>`${P(h.p)?.name||'?'} ${h.v}`).join(' · ');
   const v=$('cv')?.value,f=document.activeElement?.id==='cv';
-  $('bidBox').innerHTML=bidBoxHTML();
+  $('bidBox').innerHTML=bidBoxHTML()+bountyHTML()+(role==='host'&&stuck()?'<div class="row" style="margin-top:12px"><button type="button" class="ghost" id="bNow">Chiudi l\'asta: gli altri non sono collegati</button></div>':'');
   if(v&&$('cv')){$('cv').value=v;if(f)$('cv').focus()}
   if($('cv')){const chk=()=>{const p=P(myPid()),x=Number($('cv').value),mx=p?maxBid(p):0,w=$('cvW');if(!w)return;
     let m='';if($('cv').value!==''){if(!Number.isFinite(x)||x<=st.cur.price)m=`Devi offrire più di ${st.cur.price}.`;else if(x>mx)m=`Troppo! Puoi offrire al massimo ${mx}${p&&p.budget>mx?` (hai ${p.budget} crediti ma devi tenerne per i posti liberi)`:''}.`}
@@ -3123,6 +3358,8 @@ function logLine(e){
     case 'sold':return `${c} va a ${n(e.p)} per <b class="money">${e.v}</b>`;
     case 'auto':return `Nessuno offre: ${c} va a chi l'ha girato, ${n(e.p)}, per <b class="money">1</b>`;
     case 'discard':return `${c} viene scartato`;
+    case 'bty':return `${n(e.p)} mette un incentivo di <b class="money">${e.v}</b> su ${c}`;
+    case 'btyget':return `${n(e.p)} incassa l'incentivo di <b class="money">${e.v}</b> per ${c}`;
     case 'swapbuy':return `${n(e.p)} compra uno scambio (<b class="money">${e.v}</b>)`;
     case 'gift':return `${n(e.p)} è senza crediti: ${c} è suo gratis`;
     case 'place':return `${n(e.p)} mette ${c} come <b>${esc(e.r||'')}</b>`;
@@ -3166,8 +3403,6 @@ function renderGame(){
     if($('gpName')){$('gpName').value=gp;if(gpF)$('gpName').focus()}
     if(st.phase==='spin')runWheel();else if($('wbox')){setRot(0);bindDrag()}
     if($('bSpin'))$('bSpin').onclick=()=>doSpinReq(1.4+Math.random()*1.2,1,wheelAngle);
-    if($('bNow'))$('bNow').onclick=()=>{if(st.cur.leader){st.cur.deadline=Date.now()}else toast('Nessuno ha ancora offerto')};
-    if($('bSkip'))$('bSkip').onclick=()=>sold(true);
     $('drwT').onclick=()=>{drawerOpen=!drawerOpen;$('drw').classList.toggle('open',drawerOpen);$('drwT').innerHTML=drawerHead();if(drawerOpen){document.body.style.setProperty('--dh',$('drw').querySelector('.drwB').scrollHeight+'px');$('bidBox')?.scrollIntoView({block:'nearest'})}try{localStorage.setItem('asta-drawer',drawerOpen?'1':'')}catch{}};
     if($('logD'))$('logD').ontoggle=()=>{logOpen=$('logD').open};
     if($('gpSave'))$('gpSave').onclick=()=>{const n=savePresetAs($('gpName').value);$('gpName').value='';toast('Impostazioni salvate: '+n)};
@@ -3205,6 +3440,24 @@ function renderSwap(){
   if($('bSwD'))$('bSwD').onclick=()=>{swapSel=null;act({t:'swdone',for:myPid()})};
   if($('bSwN'))$('bSwN').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tocca ancora: chiude gli scambi per tutti';return}act({t:'swnext'})};
 }
+let calcOpen=false;
+function calcHTML(){
+  if(!calcOpen)return '';
+  const pv=c=>typeof c.lv==='number'?c.lv:c.g!=null?c.g:null,nf=n=>Math.round(n).toLocaleString('it-IT'),pt=c=>pv(c)==null?'?':nf(powPts(pv(c)));
+  const r=st.players.map(p=>({p,...teamPow(p),v:p.team.map(pv).filter(x=>x!=null).map(powPts),w:0,m:0,won:[],lost:[],tie:[]}));
+  for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++){
+    const a=r[i],b=r[j],x=duel(a.v,b.v),y=duel(b.v,a.v);if(!x&&!y)continue;
+    if(Math.abs(x-y)<=Math.max(x,y)*.02){a.tie.push(b.p);b.tie.push(a.p);a.w+=.5;b.w+=.5}
+    else{const [W,L]=x>y?[a,b]:[b,a];W.w++;W.won.push(L.p);L.lost.push(W.p)}
+    a.m+=x-y;b.m+=y-x;
+  }
+  r.sort((a,b)=>b.w-a.w||b.m-a.m||b.s-a.s);
+  const any=r.some(x=>x.s>0),two=r.length===2,top=r[0],n=any?r.filter(x=>x.w===top.w&&(two||Math.abs(x.m-top.m)<1)).length:0;
+  const nm=l=>l.map(q=>`<b style="color:${pcol(q)}">${esc(q.name)}</b>`).join(', ');
+  return `<div class="panel calc"><h3 style="margin:0 0 4px">🧮 Calcolo automatico</h3><p class="muted small" style="margin:0 0 10px">Ogni squadra affronta tutte le altre. Ogni personaggio ha la sua potenza fissa, in base a quanto era forte in quel punto della storia. Nello scontro <b>il numero non basta</b>: chi è molto più debole del più forte degli avversari non gli fa quasi nulla (dieci volte più debole = conta cento volte meno), quindi tanti personaggi deboli non battono uno fortissimo; tra personaggi di livello simile invece essere di più conta. Non tiene conto dei ruoli né dei poteri particolari: per quello c'è la richiesta per l'IA.</p>
+    ${r.map((x,i)=>{const win=any&&i<n;return `<div class="calcR${win?' win':''}"><span class="pos">${win?(n>1?'=':'🏆'):i+1}</span><div><b style="color:${pcol(x.p)}">${esc(x.p.name)}</b><small>${x.p.team.map(c=>`${esc(shortN(c.n))} <b>${pt(c)}</b>`).join(' · ')||'nessuno'}${x.u?` · ${x.u} senza dati`:''}</small>${r.length>1&&any?`<small>${[x.won.length?'batte '+nm(x.won):'',x.tie.length?'pari con '+nm(x.tie):'',x.lost.length?'perde con '+nm(x.lost):''].filter(Boolean).join(' · ')}</small>`:''}</div><b class="money" title="Somma semplice della potenza">${nf(x.s)}</b></div>`}).join('')}
+    <p class="muted small" style="margin:10px 0 0">${any?(n>1?'Pareggio tra le prime squadre.':`Vince <b style="color:${pcol(top.p)}">${esc(top.p.name)}</b>${r.length>2?` con ${top.won.length} ${top.won.length===1?'scontro vinto':'scontri vinti'}`:''}.`)+' Il numero a destra è la somma semplice della potenza, solo per confronto.':'Non ci sono dati di potenza per questi personaggi.'}</p></div>`;
+}
 function renderEnd(){
   const counts={};for(const t of Object.values(st.votes))counts[t]=(counts[t]||0)+1;
   const best=Math.max(0,...Object.values(counts));
@@ -3219,11 +3472,13 @@ function renderEnd(){
         :p.team.map(c=>`<div>${okImg(c.img)?`<img src="${esc(c.img)}" alt="">`:''}<b>${esc(c.n)}</b><span class="muted">${esc(cLabel(c))} · ${c.price}</span></div>`).join('')||'<p class="muted">Nessun personaggio</p>'}</div>
       ${voter&&p.id!==voter.id&&!st.reveal?`<button type="button" class="${myVote===p.id?'gold':'ghost'} wide vote" data-id="${esc(p.id)}" style="margin-top:14px">${myVote===p.id?'Hai votato questa squadra':'Vota questa squadra'}</button>`:''}</div>`;
   }).join('')}
+  <div id="calcBox">${calcHTML()}</div>
   <details class="team logBox"><summary>Cronologia della partita</summary>${logHTML()}</details>
   ${role!=='replay'&&rec&&rec.fr.length>2?'<div class="row" style="margin-top:18px"><button type="button" class="gold" id="bRp">▶ Guarda il replay</button><button type="button" class="ghost" id="bRpS"></button><button type="button" class="ghost" id="bRpD">⤴ Invia il replay</button></div>':''}
-  <div class="row" style="margin-top:18px"><button type="button" class="ghost" id="bShare">Copia risultati</button><button type="button" class="ghost" id="bJudge">Copia richiesta per il verdetto (IA)</button>${role==='host'?`${st.reveal?'':'<button type="button" class="gold" id="bReveal">Mostra il vincitore</button>'}<button type="button" id="bAgain">Nuova partita</button>`:''}</div>`;
+  <div class="row" style="margin-top:18px"><button type="button" class="ghost" id="bShare">Copia risultati</button><button type="button" class="ghost" id="bJudge">Copia richiesta per il verdetto (IA)</button><button type="button" class="${calcOpen?'gold':'ghost'}" id="bCalc">🧮 Calcolo automatico</button>${role==='host'?`${st.reveal?'':'<button type="button" class="gold" id="bReveal">Mostra il vincitore</button>'}<button type="button" id="bAgain">Nuova partita</button>`:''}</div>`;
   $('bShare').onclick=()=>copy('ASTA ANIME\n'+st.players.map(p=>`${p.name}${st.reveal?` (${vv(counts[p.id])})`:''}: ${(rolesOn()?bySlot(p).map((c,i)=>`${roleN(st.cfg,i)}: ${c?c.n+' ['+c.price+']':'vuoto'}`):p.team.map(c=>`${c.n} [${c.price}]`)).join(', ')}`).join('\n'));
   $('bJudge').onclick=()=>copy(judgePrompt());
+  $('bCalc').onclick=()=>{calcOpen=!calcOpen;$('calcBox').innerHTML=calcHTML();$('bCalc').className=calcOpen?'gold':'ghost';if(calcOpen)$('calcBox').scrollIntoView({behavior:'smooth',block:'center'})};
   if($('bRp'))$('bRp').onclick=()=>{recSave();openReplay(JSON.parse(JSON.stringify(recGame())))};
   if($('bRpD'))$('bRpD').onclick=()=>{recSave();downloadGame(recGame())};
   const pinLbl=()=>{const b=$('bRpS');if(!b)return;const on=pinnedGame(rec.id);b.textContent=on?'★ Replay salvato':'☆ Salva il replay';b.classList.toggle('on',on)};pinLbl();
@@ -3437,6 +3692,8 @@ document.addEventListener('click',e=>{
   if(el.closest('#bCv')){const v=Number($('cv').value),p=P(myPid());if(v&&p&&v>st.cur.price&&v<=maxBid(p))act({t:'bid',v,for:myPid()});return}
   const v=el.closest('.vote');if(v){act({t:'vote',target:v.dataset.id,for:myPid()});return}
   if(el.closest('#bPass')){act({t:'pass',for:myPid()});return}
+  if(el.closest('#bNow')&&role==='host'){if(stuck())sold();return}
+  const bt=el.closest('.btyB');if(bt){act({t:'bty',v:Number(bt.dataset.v),for:myPid()});return}
   if(el.closest('#bSk')){act({t:'skip',for:myPid()});return}
   if(el.closest('#bBuy')){act({t:'buy',for:myPid()});return}
   const pl=el.closest('.plB');if(pl&&st.place){act({t:'place',slot:Number(pl.dataset.i),for:st.place});return}
@@ -3450,7 +3707,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{if(e.target.id==='forSel'){forPid=e.target.value;swapSel=null;stageKey='';render()}});
 if(!window.mqtt)setTimeout(()=>{if(!window.mqtt&&!role){errMsg='Non riesco a caricare il collegamento online. Controlla internet e ricarica la pagina.';render()}},4000);
-window.__asta={get st(){return st},end,judgePrompt,doAct,spin,broadcast,storeGame,gamesIdx,downloadGame,loadGame,dbImg,DB,simScore};
+window.__asta={get st(){return st},end,judgePrompt,doAct,spin,broadcast,dbPool,lvAt,dbLoadImgs,imgsOf,storeGame,gamesIdx,downloadGame,loadGame,dbImg,DB,simScore};
 render();
 handleHash();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
