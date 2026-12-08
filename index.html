@@ -831,6 +831,7 @@ addEventListener('pagehide',()=>{pubHb(0);if(role==='guest'&&cli)try{send({t:'by
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;pubHb(1);if(role==='guest'&&cli)try{send({t:'ping',name:me.name})}catch{}});
 function hostMsg(d){
   if(!d||typeof d!=='object')return;
+  if(d.t==='hello'){const t=Date.now();if(t-(hostMsg.lh||0)>400){hostMsg.lh=t;pubState()}return} // qualcuno sta entrando col codice: gli si manda la stanza
   const pid=String(d.pid||'').slice(0,40);
   if(!pid||pid===me.pid||pid.startsWith('l')||(st.kicked||[]).includes(pid))return;
   seen[pid]=Date.now();
@@ -948,24 +949,33 @@ function doAct0(pid,d){
   else if(d.t==='bty')addBounty(pid,Number(d.v));
   else if(d.t==='spin'&&['ready','sold'].includes(st.phase)&&(pid===upNext()||pid===me.pid&&role==='host'&&hostFor(P(upNext()))))spin({w:d.w,dir:d.dir,a0:d.a0});
 }
+/* entrare con il codice: si prova su tutti i server insieme. Su ognuno si chiede la stanza («hello») e l'host la rimanda:
+   i server pubblici non sempre conservano l'ultimo stato (emqx ha smesso a dicembre 2026), quindi non si aspetta solo quello */
 async function joinRoom(c){
   code=c;role='wait';errMsg='';render();
-  for(let i=0;i<BROKERS.length;i++){
-    let cl;try{cl=await connectBroker(i)}catch{continue}
-    const got=await new Promise(res=>{
-      const t=setTimeout(()=>res(false),4500);
-      cl.on('message',(tp,m)=>{let d;try{d=JSON.parse(m.toString())}catch{return}if(tp.endsWith('/live')){if('hb' in d){hostHb(d);return}if(!replay&&role==='guest')onLive(d);return}if(d&&d.t==='state'&&d.st&&Array.isArray(d.st.players)){clearTimeout(t);hostHb({hb:1});if(replay){replay.saved.st=d.st;return}st=d.st;res(true);if(role==='guest'){recPush();render()}}});
-      cl.subscribe(TOPIC+code+'/down',{qos:1});
-    });
-    if(got){
-      cli=cl;role='guest';cl.subscribe(TOPIC+code+'/live',{qos:0});
-      send({t:'join',name:me.name});
-      clearInterval(pingTimer);pingTimer=setInterval(()=>send({t:'ping',name:me.name}),5000);
-      render();return;
-    }
-    try{cl.end(true)}catch{}
+  let failed=0;
+  const cl=await new Promise(res=>{
+    let done=false;const all=[];
+    const finish=w=>{if(done)return;done=true;clearTimeout(T);for(const x of all){clearInterval(x.h);if(x.c!==w)try{x.c.end(true)}catch{}}res(w)};
+    const T=setTimeout(()=>finish(null),15000);
+    BROKERS.forEach((u,i)=>connectBroker(i).then(cl=>{
+      if(done){try{cl.end(true)}catch{}return}
+      const x={c:cl};all.push(x);
+      cl.on('message',(tp,m)=>{let d;try{d=JSON.parse(m.toString())}catch{return}if(tp.endsWith('/live')){if('hb' in d){hostHb(d);return}if(!replay&&role==='guest')onLive(d);return}if(d&&d.t==='state'&&d.st&&Array.isArray(d.st.players)){if(!done)finish(cl);else if(cli!==cl)return;hostHb({hb:1});if(replay){replay.saved.st=d.st;return}st=d.st;if(role==='guest'){recPush();render()}}});
+      const hello=()=>{try{cl.publish(TOPIC+code+'/up',JSON.stringify({t:'hello'}),{qos:0})}catch{}};
+      cl.on('connect',()=>{if(done&&cli===cl&&role==='guest')hello()});
+      cl.subscribe(TOPIC+code+'/down',{qos:1},()=>hello());
+      x.h=setInterval(hello,1500);
+    }).catch(()=>{if(++failed===BROKERS.length)finish(null)}));
+  });
+  if(cl&&code===c){
+    cli=cl;role='guest';cl.subscribe(TOPIC+code+'/live',{qos:0});
+    send({t:'join',name:me.name});
+    clearInterval(pingTimer);pingTimer=setInterval(()=>send({t:'ping',name:me.name}),5000);
+    render();return;
   }
-  role=null;code='';errMsg='Stanza non trovata. Controlla il codice o chiedi a chi l\'ha creata di riaprirla.';render();
+  if(cl)try{cl.end(true)}catch{}
+  role=null;code='';errMsg=failed===BROKERS.length?'Non riesco a collegarmi al server della partita. Controlla internet (prova anche con i dati mobili) e riprova.':'Stanza non trovata. Controlla il codice e chiedi a chi l\'ha creata di tenere aperta la pagina del gioco (e di aggiornarlo, se vede l\'avviso).';render();
 }
 function act(d){
   if(role==='host')doAct(d.for||me.pid,d);
@@ -5539,7 +5549,7 @@ if(!window.mqtt)setTimeout(()=>{if(!window.mqtt&&!role){errMsg='Non riesco a car
 window.__asta={bioClean,toIt,BIOX,get st(){return st},end,judgePrompt,doAct,spin,broadcast,dbPool,lvAt,dbLoadImgs,imgsOf,storeGame,gamesIdx,downloadGame,loadGame,dbImg,DB,simScore};
 render();
 handleHash();
-const BUILD='2026-12-08z';
+const BUILD='2026-12-09a';
 /* Tocchi sicuri: se un tasto si e' appena spostato (lo schermo si e' aggiornato e ha spinto giu' o su i tasti)
    oppure sotto il dito e' cambiato tasto tra quando lo appoggi e quando lo alzi, quel tocco non conta:
    cosi' non si preme per sbaglio il tasto che e' scivolato al posto di quello voluto. */
