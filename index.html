@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a0a12">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Asta Anime">
+<meta name="apple-mobile-web-app-title" content="TopTier">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<title>Asta Anime</title>
+<title>TopTier</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -26,7 +26,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opa
 .wrap{position:relative;z-index:1;max-width:620px;margin:0 auto;padding:14px max(4vw,14px) 60px}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 18px}
 .logo{display:flex;align-items:center;gap:10px;font:400 22px/1 var(--disp);margin:0;letter-spacing:.5px}
-.logo svg{width:34px;height:34px;flex:none;filter:drop-shadow(0 4px 10px rgba(255,59,92,.45))}
+.logo svg{width:40px;height:40px;margin:-3px 0;flex:none;filter:drop-shadow(0 4px 10px rgba(255,59,92,.45))}
 .logo span{background:linear-gradient(180deg,#ffe08a,var(--gold) 45%,var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .pill{position:relative;font:400 15px/1 var(--disp);letter-spacing:3px;color:#1d1400;background:linear-gradient(180deg,#ffe08a,var(--gold));padding:9px 14px 9px 16px;border-radius:10px;box-shadow:0 3px 0 var(--gold3),0 8px 22px rgba(255,200,61,.25)}
 .pill::before{content:"";position:absolute;left:-5px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--bg)}
@@ -141,8 +141,7 @@ details.sec[open] summary b::before{transform:rotate(45deg) translate(-2px,-2px)
 .heroW .hwS{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 10px 26px rgba(255,59,92,calc(.32 + var(--g)*.4))) drop-shadow(0 0 calc(var(--g)*22px) rgba(255,200,61,calc(var(--g)*.9)))}
 .heroW .hwL{fill:#fff3c4}
 .heroW .hwP{position:absolute;left:50%;top:-7%;width:17%;margin-left:-8.5%;transform-origin:50% 30%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));pointer-events:none}
-.heroW .hwK{position:absolute;left:50%;top:6%;width:4px;height:4px;margin:-2px;border-radius:50%;background:var(--h);box-shadow:0 0 6px 1px var(--h);pointer-events:none;animation:hwK .6s cubic-bezier(.2,.7,.4,1) forwards}
-@keyframes hwK{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+#hwSp{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:30}
 .steps{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .steps span{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;padding:6px 12px 6px 6px;border-radius:99px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--line)}
 .steps i{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:400 11px var(--disp);font-style:normal;background:var(--red);color:#fff}
@@ -473,7 +472,7 @@ body.rp header .pill{display:none}
 </head>
 <body>
 <div class="wrap">
-  <header><h1 class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6a85"/><stop offset="1" stop-color="#d42746"/></linearGradient></defs><circle cx="20" cy="20" r="18" fill="url(#lg1)"/><path d="M20 20 L20 2 A18 18 0 0 1 35.6 11 Z" fill="#ffc83d"/><path d="M20 20 L35.6 29 A18 18 0 0 1 20 38 Z" fill="#4d7cff"/><path d="M20 20 L4.4 29 A18 18 0 0 1 4.4 11 Z" fill="#2ee59d"/><circle cx="20" cy="20" r="6" fill="#0a0a12" stroke="#ffc83d" stroke-width="2"/></svg><span style="color:#fff;-webkit-text-fill-color:#fff;background:none">ASTA</span><span>ANIME</span></h1><span class="pill" id="hcode" hidden></span></header>
+  <header><h1 class="logo"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="lgg0" cx="60" cy="64" r="40" gradientUnits="userSpaceOnUse"><stop offset=".18" stop-color="rgb(140,32,51)"/><stop offset=".62" stop-color="#ff3b5c"/><stop offset="1" stop-color="rgb(255,102,128)"/></radialGradient><radialGradient id="lgg1" cx="60" cy="64" r="40" gradientUnits="userSpaceOnUse"><stop offset=".18" stop-color="rgb(140,110,34)"/><stop offset=".62" stop-color="#ffc83d"/><stop offset="1" stop-color="rgb(255,212,104)"/></radialGradient><radialGradient id="lgg2" cx="60" cy="64" r="40" gradientUnits="userSpaceOnUse"><stop offset=".18" stop-color="rgb(42,68,140)"/><stop offset=".62" stop-color="#4d7cff"/><stop offset="1" stop-color="rgb(116,153,255)"/></radialGradient><radialGradient id="lgg3" cx="60" cy="64" r="40" gradientUnits="userSpaceOnUse"><stop offset=".18" stop-color="rgb(25,126,86)"/><stop offset=".62" stop-color="#2ee59d"/><stop offset="1" stop-color="rgb(92,235,179)"/></radialGradient><radialGradient id="lgg4" cx="60" cy="64" r="40" gradientUnits="userSpaceOnUse"><stop offset=".18" stop-color="rgb(85,51,140)"/><stop offset=".62" stop-color="#9b5cff"/><stop offset="1" stop-color="rgb(177,128,255)"/></radialGradient><radialGradient id="lgg5" cx="60" cy="64" r="40" gradientUnits="userSpaceOnUse"><stop offset=".18" stop-color="rgb(140,76,34)"/><stop offset=".62" stop-color="#ff8a3d"/><stop offset="1" stop-color="rgb(255,164,104)"/></radialGradient><radialGradient id="lgg6" cx="60" cy="64" r="40" gradientUnits="userSpaceOnUse"><stop offset=".18" stop-color="rgb(17,100,111)"/><stop offset=".62" stop-color="#1fb5c9"/><stop offset="1" stop-color="rgb(80,197,213)"/></radialGradient><radialGradient id="lgg7" cx="60" cy="64" r="40" gradientUnits="userSpaceOnUse"><stop offset=".18" stop-color="rgb(123,47,85)"/><stop offset=".62" stop-color="#e0569b"/><stop offset="1" stop-color="rgb(231,123,177)"/></radialGradient><linearGradient id="lgrim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".35" stop-color="#e8a512"/><stop offset=".6" stop-color="#7a4d00"/><stop offset="1" stop-color="#ffd66b"/></linearGradient><radialGradient id="lgsh" cx="60" cy="64" r="40" gradientUnits="userSpaceOnUse"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient><radialGradient id="lghub" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#fff6d0"/><stop offset=".45" stop-color="#ffc83d"/><stop offset="1" stop-color="#8a5a00"/></radialGradient><linearGradient id="lggl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="lgpg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffe9a3"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b97a00"/></linearGradient></defs><circle cx="60" cy="64" r="49" fill="#120f18"/><circle cx="60" cy="64" r="45" fill="none" stroke="url(#lgrim)" stroke-width="7"/><g fill="#fff3c4"><circle cx="68.78" cy="19.86" r="1.6"/><circle cx="85.00" cy="26.58" r="1.6"/><circle cx="97.42" cy="39.00" r="1.6"/><circle cx="104.14" cy="55.22" r="1.6"/><circle cx="104.14" cy="72.78" r="1.6"/><circle cx="97.42" cy="89.00" r="1.6"/><circle cx="85.00" cy="101.42" r="1.6"/><circle cx="68.78" cy="108.14" r="1.6"/><circle cx="51.22" cy="108.14" r="1.6"/><circle cx="35.00" cy="101.42" r="1.6"/><circle cx="22.58" cy="89.00" r="1.6"/><circle cx="15.86" cy="72.78" r="1.6"/><circle cx="15.86" cy="55.22" r="1.6"/><circle cx="22.58" cy="39.00" r="1.6"/><circle cx="35.00" cy="26.58" r="1.6"/><circle cx="51.22" cy="19.86" r="1.6"/></g><path d="M60 64L60.00 24.00A40 40 0 0 1 88.28 35.72Z" fill="url(#lgg0)"/><path d="M60 64L88.28 35.72A40 40 0 0 1 100.00 64.00Z" fill="url(#lgg1)"/><path d="M60 64L100.00 64.00A40 40 0 0 1 88.28 92.28Z" fill="url(#lgg2)"/><path d="M60 64L88.28 92.28A40 40 0 0 1 60.00 104.00Z" fill="url(#lgg3)"/><path d="M60 64L60.00 104.00A40 40 0 0 1 31.72 92.28Z" fill="url(#lgg4)"/><path d="M60 64L31.72 92.28A40 40 0 0 1 20.00 64.00Z" fill="url(#lgg5)"/><path d="M60 64L20.00 64.00A40 40 0 0 1 31.72 35.72Z" fill="url(#lgg6)"/><path d="M60 64L31.72 35.72A40 40 0 0 1 60.00 24.00Z" fill="url(#lgg7)"/><g stroke="#ffe39a" stroke-opacity=".75" stroke-width=".8"><line x1="60.00" y1="53.00" x2="60.00" y2="24.00"/><line x1="67.78" y1="56.22" x2="88.28" y2="35.72"/><line x1="71.00" y1="64.00" x2="100.00" y2="64.00"/><line x1="67.78" y1="71.78" x2="88.28" y2="92.28"/><line x1="60.00" y1="75.00" x2="60.00" y2="104.00"/><line x1="52.22" y1="71.78" x2="31.72" y2="92.28"/><line x1="49.00" y1="64.00" x2="20.00" y2="64.00"/><line x1="52.22" y1="56.22" x2="31.72" y2="35.72"/></g><g fill="#ffe7a3" stroke="#7a4d00" stroke-width=".5"><circle cx="60.00" cy="26.60" r="1.9"/><circle cx="86.45" cy="37.55" r="1.9"/><circle cx="97.40" cy="64.00" r="1.9"/><circle cx="86.45" cy="90.45" r="1.9"/><circle cx="60.00" cy="101.40" r="1.9"/><circle cx="33.55" cy="90.45" r="1.9"/><circle cx="22.60" cy="64.00" r="1.9"/><circle cx="33.55" cy="37.55" r="1.9"/></g><circle cx="60" cy="64" r="40" fill="url(#lgsh)"/><circle cx="60" cy="64" r="40" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.2"/><path d="M27 53A35 35 0 0 1 84 34Q55 40 27 53Z" fill="url(#lggl)"/><circle cx="60" cy="64" r="11" fill="#120f18" opacity=".55"/><circle cx="60" cy="64" r="9.6" fill="url(#lghub)" stroke="#7a4d00" stroke-width=".8"/><circle cx="60" cy="64" r="5.2" fill="#1a1622"/><circle cx="58.6" cy="62.4" r="1.4" fill="#fff" opacity=".7"/><g transform="translate(49.5 1.5) scale(.875)"><path d="M12 29L3.2 9.5A9.2 9.2 0 1 1 20.8 9.5Z" fill="url(#lgpg)" stroke="#5a3a00" stroke-width="1.1"/><circle cx="12" cy="8.6" r="3.6" fill="#ff3b5c" stroke="#5a3a00" stroke-width=".8"/><circle cx="11" cy="7.6" r="1.1" fill="#fff" opacity=".85"/></g></svg><span style="color:#fff;-webkit-text-fill-color:#fff;background:none">TOP</span><span style="margin-left:-9px">TIER</span></h1><span class="pill" id="hcode" hidden></span></header>
   <main id="app"><p class="muted"><span class="spin"></span>Caricamento…</p></main>
 </div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -3178,7 +3177,7 @@ function heroWheel(){
    poi rallenta pian piano fino alla velocita' di sempre, nel verso nuovo */
 const HW=(()=>{
   const IDLE=360/26,MAX=3000,K=.42;
-  const s={a:0,w:IDLE,dir:1,drag:null,p:0,pv:0,seg:0,sparkT:0,lastT:0};
+  const s={a:0,w:IDLE,dir:1,drag:null,p:0,pv:0,seg:0,sparkT:0,lastT:0,burst:0};
   const red=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const el=()=>document.querySelector('.heroW');
   const ang=(e,b)=>{const r=b.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI};
@@ -3195,19 +3194,49 @@ const HW=(()=>{
   const up=e=>{
     const d=s.drag;if(!d||e.pointerId!==d.id)return;s.drag=null;el()?.classList.remove('grab');
     const t=performance.now(),h=d.hist.filter(x=>t-x[0]<120);
-    if(h.length>1&&t-h[h.length-1][0]<80){const dt=(h[h.length-1][0]-h[0][0])/1000;if(dt>0){let w=(h[h.length-1][1]-h[0][1])/dt;w=Math.max(-MAX,Math.min(MAX,w));s.w=w;if(Math.abs(w)>IDLE*1.5)s.dir=Math.sign(w)}}
+    if(h.length>1&&t-h[h.length-1][0]<80){const dt=(h[h.length-1][0]-h[0][0])/1000;if(dt>0){let w=(h[h.length-1][1]-h[0][1])/dt;w=Math.max(-MAX,Math.min(MAX,w));s.w=w;if(Math.abs(w)>IDLE*1.5)s.dir=Math.sign(w);if(Math.abs(w)>900)s.burst=Math.min(10,Math.abs(w)/250)}}
   };
   addEventListener('pointerup',up);addEventListener('pointercancel',up);
-  const spark=(b,sp)=>{
-    const k=document.createElement('i');k.className='hwK';
-    const side=-Math.sign(s.w)||1,dx=side*(14+Math.random()*26)*(.6+sp*.4),dy=-(8+Math.random()*22);
-    k.style.cssText=`--dx:${dx.toFixed(1)}px;--dy:${dy.toFixed(1)}px;--h:${Math.random()<.5?'#ffe08a':'#ff8a3d'}`;
-    b.append(k);setTimeout(()=>k.remove(),620);
+  /* scintille: foglio trasparente fisso grande quanto lo schermo (non allarga ne' sposta la pagina).
+     Nascono sul bordo della ruota, quasi tutte sotto la lancetta, schizzano nel verso del giro,
+     cadono e si spengono piano man mano che si allontanano: nessun taglio netto */
+  const pt=[];let cv=null,drew=false;
+  const spawn=(rr,ang,w,k)=>{
+    if(pt.length>140)return;
+    const ca=Math.cos(ang),sa=Math.sin(ang),sg=Math.sign(w)||1;
+    const v=Math.min(240,Math.abs(w)*rr*Math.PI/180*.16+50)*(.5+Math.random()*.6)*k;
+    const out=25+Math.random()*70,l=.3+Math.random()*.35;
+    pt.push({x:rr*ca,y:rr*sa,vx:-sa*sg*v+ca*out,vy:ca*sg*v+sa*out-30*Math.random(),l,l0:l,w:1+Math.random()*.9});
+  };
+  const sparks=(b,dt,w,sp)=>{
+    if(red)return;
+    if(!cv){cv=document.createElement('canvas');cv.id='hwSp';document.body.append(cv)}
+    const r=b.getBoundingClientRect(),W=r.width,rr=W*.46,cx=r.left+W/2,cy=r.top+r.height/2;
+    if(sp>.05){s.sparkT+=dt*(10+95*sp);while(s.sparkT>1){s.sparkT--;const top=Math.random()<.85;spawn(rr,top?-Math.PI/2+(Math.random()-.5)*.25:Math.random()*Math.PI*2,w,1)}}
+    while(s.burst>=1){s.burst--;spawn(rr,Math.random()*Math.PI*2,w,1.1)}
+    if(!pt.length&&!drew)return;
+    const dpr=Math.min(2,devicePixelRatio||1),vw=innerWidth,vh=innerHeight;
+    if(cv.width!==Math.round(vw*dpr)||cv.height!==Math.round(vh*dpr)){cv.width=Math.round(vw*dpr);cv.height=Math.round(vh*dpr)}
+    const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,vw,vh);drew=false;
+    g.globalCompositeOperation='lighter';g.lineCap='round';
+    const fadeD=W*.55;let n=0;
+    for(const q of pt){
+      q.l-=dt;if(q.l<=0)continue;
+      const f=Math.exp(-2.2*dt);q.vx*=f;q.vy=q.vy*f+520*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;
+      const far=Math.max(0,Math.hypot(q.x,q.y)-rr)/fadeD;if(far>=1)continue;
+      pt[n++]=q;
+      const t=q.l/q.l0,a=Math.min(1,t*1.6)*(1-far*far),x=cx+q.x,y=cy+q.y,tx=x-q.vx*.04,ty=y-q.vy*.04;
+      g.strokeStyle=`hsla(${30+t*18},100%,60%,${(.3*a).toFixed(3)})`;g.lineWidth=q.w*3.2;
+      g.beginPath();g.moveTo(tx,ty);g.lineTo(x,y);g.stroke();
+      g.strokeStyle=`hsla(${42+t*14},100%,${72+t*20}%,${a.toFixed(3)})`;g.lineWidth=q.w;
+      g.beginPath();g.moveTo(tx,ty);g.lineTo(x,y);g.stroke();drew=true;
+    }
+    pt.length=n;
   };
   const frame=t=>{
     requestAnimationFrame(frame);
     const dt=Math.min(.05,(t-(s.lastT||t))/1000);s.lastT=t;
-    const b=el();if(!b)return;
+    const b=el();if(!b){if(cv&&drew){cv.getContext('2d').clearRect(0,0,cv.width,cv.height);drew=false}pt.length=0;return}
     let w;
     if(s.drag){const h=s.drag.hist;w=h.length>1?(h[h.length-1][1]-h[0][1])/Math.max(.016,(h[h.length-1][0]-h[0][0])/1000):0;if(performance.now()-h[h.length-1][0]>90)w=0}
     else{const target=IDLE*s.dir;s.w=target+(s.w-target)*Math.exp(-K*dt);s.a+=s.w*dt;w=s.w}
@@ -3225,10 +3254,10 @@ const HW=(()=>{
     s.p+=(s.pv-s.p)*Math.min(1,dt*40);s.pv*=Math.exp(-dt*14);
     const P=b.querySelector('.hwP');if(P)P.style.transform=`rotate(${s.p.toFixed(1)}deg)`;
     b.style.setProperty('--g',(sp).toFixed(3));
-    if(!red&&sp>.08){s.sparkT+=dt*sp*55;while(s.sparkT>1){s.sparkT--;spark(b,sp)}}
+    sparks(b,dt,w,sp);
   };
   requestAnimationFrame(frame);
-  window.__hw=s;return s;
+  window.__hw=s;s.pt=pt;return s;
 })();
 function renderHome(){
   const saved=(()=>{try{const s=JSON.parse(localStorage.getItem('asta-host')||'null');return s&&s.st&&s.st.phase!=='lobby'&&s.st.phase!=='end'&&Date.now()-s.at<6*36e5?s:null}catch{return null}})();
@@ -3294,7 +3323,7 @@ function animeCover(id){
   const c=d.chars.find(x=>x.deb===0&&dbImg(id,x,0))||d.chars.find(x=>dbImg(id,x,0));
   const u=c?okImg(dbImg(id,c,0)):'';if(u)coverC[id]=u;return u;
 }
-const inviteText=()=>siteBase()?`Ti sfido all'Asta Anime! Entra qui: ${siteBase()}#j=${code}`:`Ti sfido all'Asta Anime! Apri il file asta-anime.html con Chrome e entra con il codice ${code}`;
+const inviteText=()=>siteBase()?`Ti sfido a TopTier! Entra qui: ${siteBase()}#j=${code}`:`Ti sfido a TopTier! Apri il file asta-anime.html con Chrome e entra con il codice ${code}`;
 const opened=new Set(['anime']);
 function sec(id,title,sum,body){return `<details class="sec" data-s="${id}"${opened.has(id)?' open':''}><summary><b>${title}</b><span>${sum}</span></summary><div class="secB">${body}</div></details>`}
 const tg=(id,on,label,dis,hint)=>`<label class="tg"><input type="checkbox" role="switch" id="${id}"${on?' checked':''}${dis}><span class="tgT">${label}${hint?`<small>${hint}</small>`:''}</span><i aria-hidden="true"></i></label>`;
@@ -5275,7 +5304,7 @@ function renderEnd(){
   <details class="team logBox"><summary>Cronologia della partita</summary>${logHTML()}</details>
   ${role!=='replay'&&rec&&rec.fr.length>2?'<div class="row" style="margin-top:18px"><button type="button" class="gold" id="bRp">▶ Guarda il replay</button><button type="button" class="ghost" id="bRpS"></button><button type="button" class="ghost" id="bRpD">⤴ Invia il replay</button></div>':''}
   <div class="row" style="margin-top:18px"><button type="button" class="ghost" id="bShare">Copia risultati</button><button type="button" class="ghost" id="bJudge">Copia richiesta per il verdetto (IA)</button><button type="button" class="${calcOpen?'gold':'ghost'}" id="bCalc">🧮 Calcolo automatico</button>${role==='host'?`${st.reveal?'':'<button type="button" class="gold" id="bReveal">Mostra il vincitore</button>'}<button type="button" id="bAgain">Nuova partita</button>`:''}</div>${role==='host'?'<p style="text-align:right;margin-top:14px">'+undoBtn()+'</p>':''}`;updUndo();
-  $('bShare').onclick=()=>copy('ASTA ANIME\n'+st.players.map(p=>`${p.name}${st.reveal?` (${vv(counts[p.id])})`:''}: ${(rolesOn()?bySlot(p).map((c,i)=>`${roleN(st.cfg,i)}: ${c?c.n+' ['+c.price+']':'vuoto'}`):p.team.map(c=>`${c.n} [${c.price}]`)).join(', ')}`).join('\n'));
+  $('bShare').onclick=()=>copy('TOPTIER\n'+st.players.map(p=>`${p.name}${st.reveal?` (${vv(counts[p.id])})`:''}: ${(rolesOn()?bySlot(p).map((c,i)=>`${roleN(st.cfg,i)}: ${c?c.n+' ['+c.price+']':'vuoto'}`):p.team.map(c=>`${c.n} [${c.price}]`)).join(', ')}`).join('\n'));
   $('bJudge').onclick=()=>copy(judgePrompt());
   $('bCalc').onclick=()=>{calcOpen=!calcOpen;$('calcBox').innerHTML=calcHTML();$('bCalc').className=calcOpen?'gold':'ghost';if(calcOpen)$('calcBox').scrollIntoView({behavior:'smooth',block:'center'})};
   if($('bRp'))$('bRp').onclick=()=>{recSave();openReplay(JSON.parse(JSON.stringify(recGame())))};
@@ -5409,18 +5438,18 @@ async function handleHash(){
   let o;try{o=await unpackLink(m[2])}catch{toast('Questo link non si apre: forse è stato tagliato');return}
   if(m[1]==='s'&&o&&o.cfg){const n=importPreset(o,true);toast(role==='host'&&st?.phase==='lobby'?'Impostazioni «'+n+'» applicate':'Impostazioni «'+n+'» pronte: crea una stanza per usarle');render();return}
   if(m[1]==='r'&&okGame(o)){storeGame(o);openReplay(o);return}
-  toast('Questo link non è di Asta Anime');
+  toast('Questo link non è di TopTier');
 }
 let pendingCode='';
 window.addEventListener('hashchange',handleHash);
 async function shareObj(obj,base,title){
   const txt=JSON.stringify(obj);
   // sul telefono: condivisione diretta (WhatsApp, Telegram…); altrimenti si scarica il file
-  try{const f=new File([txt],base+'.txt',{type:'text/plain'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title,text:title+' — aprilo in Asta Anime con «Apri un file ricevuto»'});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{const f=new File([txt],base+'.txt',{type:'text/plain'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title,text:title+' — aprilo in TopTier con «Apri un file ricevuto»'});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=base+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('File scaricato: mandalo a chi vuoi');
 }
-function downloadGame(g){shareLink('r',g,'Replay Asta Anime · '+(g.pl||[]).map(p=>p.n).join(', '),'asta-anime-replay-'+fileStamp(g.at))}
-const sharePreset=p=>shareLink('s',{kind:'asta-preset',v:1,name:p.name,cfg:normCfg(p.cfg)},'Impostazioni Asta Anime: '+p.name,'asta-anime-impostazioni-'+safeName(p.name));
+function downloadGame(g){shareLink('r',g,'Replay TopTier · '+(g.pl||[]).map(p=>p.n).join(', '),'toptier-replay-'+fileStamp(g.at))}
+const sharePreset=p=>shareLink('s',{kind:'asta-preset',v:1,name:p.name,cfg:normCfg(p.cfg)},'Impostazioni TopTier: '+p.name,'toptier-impostazioni-'+safeName(p.name));
 function importPreset(o,use){
   const list=loadPresets(),cfg=normCfg(o.cfg),sig=cfgSig(cfg);let name=String(o.name||'Impostazioni ricevute').slice(0,40);
   let p=list.find(x=>x.name===name&&cfgSig(normCfg(x.cfg))===sig);
@@ -5455,10 +5484,10 @@ function bindGames(){
   document.querySelectorAll('.delAll').forEach(b=>b.onclick=e=>{const el=e.currentTarget;if(!sure(el,'Tocca ancora per eliminare tutto'))return;
     if(el.dataset.k==='g'){for(const g of gamesIdx())delGame(g.id);toast('Partite eliminate')}else{savePresets([]);presetId='std';presetBase=cfgSig(DEF);toast('Impostazioni eliminate')}render()});
   if($('rpFile'))$('rpFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-    let o;try{o=JSON.parse(await f.text())}catch{toast('Questo file non è di Asta Anime');return}
+    let o;try{o=JSON.parse(await f.text())}catch{toast('Questo file non è di TopTier');return}
     if(o&&o.kind==='asta-preset'&&o.cfg){const n=importPreset(o);toast('Impostazioni aggiunte: '+n);render();return}
     if(okGame(o)){storeGame(o);openReplay(o);return}
-    toast('Questo file non è di Asta Anime')};
+    toast('Questo file non è di TopTier')};
 }
 function render(){
   if(replay&&!rpR)return;
@@ -5510,7 +5539,7 @@ if(!window.mqtt)setTimeout(()=>{if(!window.mqtt&&!role){errMsg='Non riesco a car
 window.__asta={bioClean,toIt,BIOX,get st(){return st},end,judgePrompt,doAct,spin,broadcast,dbPool,lvAt,dbLoadImgs,imgsOf,storeGame,gamesIdx,downloadGame,loadGame,dbImg,DB,simScore};
 render();
 handleHash();
-const BUILD='2026-12-08y';
+const BUILD='2026-12-08z';
 /* Tocchi sicuri: se un tasto si e' appena spostato (lo schermo si e' aggiornato e ha spinto giu' o su i tasti)
    oppure sotto il dito e' cambiato tasto tra quando lo appoggi e quando lo alzi, quel tocco non conta:
    cosi' non si preme per sbaglio il tasto che e' scivolato al posto di quello voluto. */

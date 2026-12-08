@@ -1,6 +1,6 @@
-// Asta Anime: prende sempre la versione più nuova dal sito; usa la copia salvata solo senza internet
-const CACHE='asta-anime-v2';
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./manifest.webmanifest','./icon-192.png']).catch(()=>{})))});
+// TopTier: prende sempre la versione più nuova dal sito; usa la copia salvata solo senza internet
+const CACHE='asta-anime-v3';
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./manifest.webmanifest','./icon-192.png?v=2']).catch(()=>{})))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
