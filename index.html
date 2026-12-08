@@ -5421,7 +5421,7 @@ if(!window.mqtt)setTimeout(()=>{if(!window.mqtt&&!role){errMsg='Non riesco a car
 window.__asta={bioClean,toIt,BIOX,get st(){return st},end,judgePrompt,doAct,spin,broadcast,dbPool,lvAt,dbLoadImgs,imgsOf,storeGame,gamesIdx,downloadGame,loadGame,dbImg,DB,simScore};
 render();
 handleHash();
-const BUILD='2026-12-08v';
+const BUILD='2026-12-08w';
 /* Avviso di aggiornamento: controlla spesso il file leggero version.txt (deve contenere lo stesso BUILD);
    se e' diverso lo conferma sulla pagina vera. Mai durante un'asta: compare appena l'asta finisce. */
 (function(){
@@ -5448,8 +5448,12 @@ const BUILD='2026-12-08v';
 .updGo:active{transform:translateY(2px);box-shadow:0 2px 0 #b97a00}
 .updGo::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);animation:updShine 2.8s ease-in-out infinite}
 .updGo[disabled]{opacity:.85}
-.updX{position:absolute;top:-10px;right:-5px;width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:#23212e;color:#bdbccc;
-  font:600 13px system-ui,sans-serif;display:grid;place-items:center;cursor:pointer;padding:0}
+.updBar .updX{position:absolute;top:-10px;right:-6px;width:28px;height:28px;min-height:0;min-width:0;flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:#23212e;color:#d6d5e2;
+  display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.5);text-shadow:none;transform:none}
+.updBar .updX:active{transform:scale(.92);box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.updBar .updX svg{width:12px;height:12px;display:block}
+.updBar .updGo{min-height:0;text-shadow:none}
+.updBar .updGo:active{box-shadow:0 2px 0 #b97a00}
 @keyframes updIn{from{transform:translate(-50%,140%);opacity:0}to{transform:translate(-50%,0);opacity:1}}
 @keyframes updOut{to{transform:translate(-50%,140%);opacity:0}}
 @keyframes updRing{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.35);opacity:0}}
@@ -5465,7 +5469,7 @@ const BUILD='2026-12-08v';
     bar=document.createElement('div');bar.className='updBar';bar.setAttribute('role','alert');
     bar.innerHTML='<span class="updIc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></span>'
       +'<span class="updTx"><b>Nuova versione!</b><span>Ci sono novità nel gioco</span></span>'
-      +'<button type="button" class="updGo">Aggiorna</button><button type="button" class="updX" aria-label="Più tardi">✕</button>';
+      +'<button type="button" class="updGo">Aggiorna</button><button type="button" class="updX" aria-label="Più tardi"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button>';
     const go=bar.querySelector('.updGo');
     go.onclick=()=>{go.disabled=true;go.textContent='Carico…';const nav=()=>location.replace(location.pathname+'?v='+Date.now()+location.hash);
       try{fetch(location.pathname,{cache:'reload'}).then(nav,nav)}catch(e){nav()}};
