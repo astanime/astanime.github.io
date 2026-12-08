@@ -136,9 +136,13 @@ details.sec[open] summary b::before{transform:rotate(45deg) translate(-2px,-2px)
 .hero h2{font-size:clamp(28px,8.5vw,42px);line-height:1.02;margin:0;text-shadow:0 6px 30px rgba(255,59,92,.3)}
 .hero h2 em{font-style:normal;background:linear-gradient(180deg,#ffe08a,var(--gold) 50%,var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero p{color:var(--soft);margin:10px 0 0;max-width:24em}
-.heroW{width:clamp(110px,30vw,170px);aspect-ratio:1;position:relative}
-.heroW svg{width:100%;height:100%;animation:rot 26s linear infinite;filter:drop-shadow(0 10px 30px rgba(255,59,92,.35))}
-.heroW::after{content:"";position:absolute;left:50%;top:-8px;margin-left:-9px;border:9px solid transparent;border-top:16px solid var(--gold);filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.heroW{--g:0;width:clamp(114px,31vw,180px);aspect-ratio:1;position:relative;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.heroW.grab{cursor:grabbing}
+.heroW .hwS{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 10px 26px rgba(255,59,92,calc(.32 + var(--g)*.4))) drop-shadow(0 0 calc(var(--g)*22px) rgba(255,200,61,calc(var(--g)*.9)))}
+.heroW .hwL{fill:#fff3c4}
+.heroW .hwP{position:absolute;left:50%;top:-7%;width:17%;margin-left:-8.5%;transform-origin:50% 30%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));pointer-events:none}
+.heroW .hwK{position:absolute;left:50%;top:6%;width:4px;height:4px;margin:-2px;border-radius:50%;background:var(--h);box-shadow:0 0 6px 1px var(--h);pointer-events:none;animation:hwK .6s cubic-bezier(.2,.7,.4,1) forwards}
+@keyframes hwK{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
 .steps{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .steps span{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;padding:6px 12px 6px 6px;border-radius:99px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--line)}
 .steps i{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:400 11px var(--disp);font-style:normal;background:var(--red);color:#fff}
@@ -3142,10 +3146,90 @@ function forSelect(){
   return `<label class="f" style="margin-top:14px">${st.phase==='swap'?'Scambi per':st.phase==='end'?'Vota per':'Offri per'} <select id="forSel">${opts.map(p=>`<option value="${esc(p.id)}"${p.id===myPid()?' selected':''}>${esc(p.name)}${p.id===me.pid?' (tu)':''}</option>`).join('')}</select></label>`;
 }
 function heroWheel(){
-  const cols=['#ff3b5c','#ffc83d','#4d7cff','#2ee59d','#9b5cff','#ff8a3d','#1fb5c9','#e0569b'],n=12;let p='';
-  for(let i=0;i<n;i++){const a0=(i/n)*2*Math.PI-Math.PI/2,a1=((i+1)/n)*2*Math.PI-Math.PI/2;p+=`<path d="M50 50 L${(50+44*Math.cos(a0)).toFixed(2)} ${(50+44*Math.sin(a0)).toFixed(2)} A44 44 0 0 1 ${(50+44*Math.cos(a1)).toFixed(2)} ${(50+44*Math.sin(a1)).toFixed(2)} Z" fill="${cols[i%cols.length]}" stroke="#0a0a12" stroke-width="1"/>`}
-  return `<svg viewBox="0 0 100 100"><defs><linearGradient id="hrim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset=".5" stop-color="#8a5a00"/><stop offset="1" stop-color="#ffc83d"/></linearGradient><radialGradient id="hsh"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient></defs><circle cx="50" cy="50" r="49" fill="#0c0c14"/>${p}<circle cx="50" cy="50" r="44" fill="url(#hsh)"/><circle cx="50" cy="50" r="46.5" fill="none" stroke="url(#hrim)" stroke-width="4"/><circle cx="50" cy="50" r="9" fill="#0c0c14" stroke="url(#hrim)" stroke-width="2.5"/></svg>`;
+  const cols=['#ff3b5c','#ffc83d','#4d7cff','#2ee59d','#9b5cff','#ff8a3d','#1fb5c9','#e0569b','#ffc83d','#4d7cff','#ff3b5c','#2ee59d'],n=12,C=60,R=50;
+  const mix=(h,w,k)=>{const c=parseInt(h.slice(1),16),r=c>>16,g=c>>8&255,b=c&255,t=w?255:0;return `rgb(${Math.round(r+(t-r)*k)},${Math.round(g+(t-g)*k)},${Math.round(b+(t-b)*k)})`};
+  const pt=(r,a)=>[(C+r*Math.cos(a)).toFixed(2),(C+r*Math.sin(a)).toFixed(2)];
+  let gr='',seg='',sep='',peg='',lt='';
+  for(let i=0;i<n;i++){
+    const a0=(i/n)*2*Math.PI-Math.PI/2,a1=((i+1)/n)*2*Math.PI-Math.PI/2,am=(a0+a1)/2,c=cols[i];
+    gr+=`<radialGradient id="hg${i}" cx="${C}" cy="${C}" r="${R}" gradientUnits="userSpaceOnUse"><stop offset=".18" stop-color="${mix(c,0,.45)}"/><stop offset=".62" stop-color="${c}"/><stop offset="1" stop-color="${mix(c,1,.22)}"/></radialGradient>`;
+    const [x0,y0]=pt(R,a0),[x1,y1]=pt(R,a1);
+    seg+=`<path d="M${C} ${C}L${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}Z" fill="url(#hg${i})"/>`;
+    const [s0,t0]=pt(13,a0);sep+=`<line x1="${s0}" y1="${t0}" x2="${x0}" y2="${y0}"/>`;
+    const [px,py]=pt(R-2.6,a0);peg+=`<circle cx="${px}" cy="${py}" r="1.7"/>`;
+    const [mx,my]=pt(R-14,am);seg+=`<circle cx="${mx}" cy="${my}" r="2.2" fill="#fff" opacity=".28"/>`;
+  }
+  for(let i=0;i<24;i++){const [x,y]=pt(R+5.2,(i/24)*2*Math.PI-Math.PI/2);lt+=`<circle class="hwL" cx="${x}" cy="${y}" r="1.55"/>`}
+  return `<svg class="hwS" viewBox="0 0 120 120"><defs>${gr}
+<linearGradient id="hrim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".35" stop-color="#e8a512"/><stop offset=".6" stop-color="#7a4d00"/><stop offset="1" stop-color="#ffd66b"/></linearGradient>
+<radialGradient id="hsh" cx="${C}" cy="${C}" r="${R}" gradientUnits="userSpaceOnUse"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient>
+<radialGradient id="hhub" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#fff6d0"/><stop offset=".45" stop-color="#ffc83d"/><stop offset="1" stop-color="#8a5a00"/></radialGradient>
+<linearGradient id="hgl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<g id="hwSeg">${seg}<g stroke="#ffe39a" stroke-opacity=".75" stroke-width=".7">${sep}</g><g fill="#ffe7a3" stroke="#7a4d00" stroke-width=".5">${peg}</g></g></defs>
+<circle cx="${C}" cy="${C}" r="59" fill="#120f18"/><circle cx="${C}" cy="${C}" r="${R+5.2}" fill="none" stroke="url(#hrim)" stroke-width="7"/>
+<g class="hwLs">${lt}</g>
+<g class="hwR"><use href="#hwSeg"/></g><g class="hwG" opacity="0"><use href="#hwSeg"/></g><g class="hwG" opacity="0"><use href="#hwSeg"/></g>
+<circle cx="${C}" cy="${C}" r="${R}" fill="url(#hsh)"/><circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.2"/>
+<path d="M${C-41} ${C-14}A${R-6} ${R-6} 0 0 1 ${C+30} ${C-38}Q${C-6} ${C-30} ${C-41} ${C-14}Z" fill="url(#hgl)"/>
+<circle cx="${C}" cy="${C}" r="12.5" fill="#120f18" opacity=".55"/><circle cx="${C}" cy="${C}" r="11" fill="url(#hhub)" stroke="#7a4d00" stroke-width=".8"/><circle cx="${C}" cy="${C}" r="6.2" fill="#1a1622"/><circle cx="${C-1.6}" cy="${C-1.8}" r="1.6" fill="#fff" opacity=".7"/>
+</svg><svg class="hwP" viewBox="0 0 24 30"><defs><linearGradient id="hpg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffe9a3"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b97a00"/></linearGradient></defs><path d="M12 29L3.2 9.5A9.2 9.2 0 1 1 20.8 9.5Z" fill="url(#hpg)" stroke="#5a3a00" stroke-width="1"/><circle cx="12" cy="8.6" r="3.4" fill="#ff3b5c" stroke="#5a3a00" stroke-width=".8"/><circle cx="11" cy="7.6" r="1" fill="#fff" opacity=".8"/></svg>`;
 }
+/* ruota della pagina iniziale: gira piano da sola; col dito si lancia forte in un verso o nell'altro,
+   poi rallenta pian piano fino alla velocita' di sempre, nel verso nuovo */
+const HW=(()=>{
+  const IDLE=360/26,MAX=3000,K=.42;
+  const s={a:0,w:IDLE,dir:1,drag:null,p:0,pv:0,seg:0,sparkT:0,lastT:0};
+  const red=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const el=()=>document.querySelector('.heroW');
+  const ang=(e,b)=>{const r=b.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI};
+  document.addEventListener('pointerdown',e=>{
+    const b=e.target.closest&&e.target.closest('.heroW');if(!b)return;
+    e.preventDefault();const a=ang(e,b);
+    s.drag={id:e.pointerId,last:a,hist:[[performance.now(),s.a]]};b.classList.add('grab');
+  });
+  addEventListener('pointermove',e=>{
+    const d=s.drag;if(!d||e.pointerId!==d.id)return;const b=el();if(!b)return;
+    const a=ang(e,b);let da=a-d.last;if(da>180)da-=360;if(da<-180)da+=360;d.last=a;s.a+=da;
+    const t=performance.now();d.hist.push([t,s.a]);while(d.hist.length>2&&t-d.hist[0][0]>90)d.hist.shift();
+  });
+  const up=e=>{
+    const d=s.drag;if(!d||e.pointerId!==d.id)return;s.drag=null;el()?.classList.remove('grab');
+    const t=performance.now(),h=d.hist.filter(x=>t-x[0]<120);
+    if(h.length>1&&t-h[h.length-1][0]<80){const dt=(h[h.length-1][0]-h[0][0])/1000;if(dt>0){let w=(h[h.length-1][1]-h[0][1])/dt;w=Math.max(-MAX,Math.min(MAX,w));s.w=w;if(Math.abs(w)>IDLE*1.5)s.dir=Math.sign(w)}}
+  };
+  addEventListener('pointerup',up);addEventListener('pointercancel',up);
+  const spark=(b,sp)=>{
+    const k=document.createElement('i');k.className='hwK';
+    const side=-Math.sign(s.w)||1,dx=side*(14+Math.random()*26)*(.6+sp*.4),dy=-(8+Math.random()*22);
+    k.style.cssText=`--dx:${dx.toFixed(1)}px;--dy:${dy.toFixed(1)}px;--h:${Math.random()<.5?'#ffe08a':'#ff8a3d'}`;
+    b.append(k);setTimeout(()=>k.remove(),620);
+  };
+  const frame=t=>{
+    requestAnimationFrame(frame);
+    const dt=Math.min(.05,(t-(s.lastT||t))/1000);s.lastT=t;
+    const b=el();if(!b)return;
+    let w;
+    if(s.drag){const h=s.drag.hist;w=h.length>1?(h[h.length-1][1]-h[0][1])/Math.max(.016,(h[h.length-1][0]-h[0][0])/1000):0;if(performance.now()-h[h.length-1][0]>90)w=0}
+    else{const target=IDLE*s.dir;s.w=target+(s.w-target)*Math.exp(-K*dt);s.a+=s.w*dt;w=s.w}
+    const sp=Math.min(1,Math.max(0,(Math.abs(w)-IDLE*2)/(MAX*.55)));
+    const R=b.querySelector('.hwR');if(!R)return;
+    R.setAttribute('transform',`rotate(${(s.a%360).toFixed(2)} 60 60)`);
+    const G=b.querySelectorAll('.hwG');
+    G.forEach((g,i)=>{const lag=w*(i+1)*.012;g.setAttribute('transform',`rotate(${((s.a-lag)%360).toFixed(2)} 60 60)`);g.setAttribute('opacity',red?0:(sp*(i?.22:.32)).toFixed(3))});
+    /* luci: un'onda che corre nel verso della ruota, piu' veloce e brillante quando gira forte */
+    const L=b.querySelectorAll('.hwL'),ph=s.a/15;
+    L.forEach((l,i)=>{const v=.5+.5*Math.cos((i-ph)*Math.PI/3);l.setAttribute('opacity',(.35+.65*Math.max(v,sp*.7)).toFixed(2))});
+    /* lancetta: ogni piolo che passa la spinge, poi torna in centro */
+    const sg=Math.floor(s.a/30);
+    if(sg!==s.seg){s.seg=sg;s.pv=-Math.sign(w||1)*Math.min(26,9+Math.abs(w)/90)}
+    s.p+=(s.pv-s.p)*Math.min(1,dt*40);s.pv*=Math.exp(-dt*14);
+    const P=b.querySelector('.hwP');if(P)P.style.transform=`rotate(${s.p.toFixed(1)}deg)`;
+    b.style.setProperty('--g',(sp).toFixed(3));
+    if(!red&&sp>.08){s.sparkT+=dt*sp*55;while(s.sparkT>1){s.sparkT--;spark(b,sp)}}
+  };
+  requestAnimationFrame(frame);
+  window.__hw=s;return s;
+})();
 function renderHome(){
   const saved=(()=>{try{const s=JSON.parse(localStorage.getItem('asta-host')||'null');return s&&s.st&&s.st.phase!=='lobby'&&s.st.phase!=='end'&&Date.now()-s.at<6*36e5?s:null}catch{return null}})();
   $('app').innerHTML=`<div class="hero"><div><h2>Chi fa la squadra <em>più forte?</em></h2><p>La ruota estrae i personaggi, voi vi sfidate a colpi di crediti, alla fine si vota.</p>
@@ -5426,7 +5510,7 @@ if(!window.mqtt)setTimeout(()=>{if(!window.mqtt&&!role){errMsg='Non riesco a car
 window.__asta={bioClean,toIt,BIOX,get st(){return st},end,judgePrompt,doAct,spin,broadcast,dbPool,lvAt,dbLoadImgs,imgsOf,storeGame,gamesIdx,downloadGame,loadGame,dbImg,DB,simScore};
 render();
 handleHash();
-const BUILD='2026-12-08x';
+const BUILD='2026-12-08y';
 /* Tocchi sicuri: se un tasto si e' appena spostato (lo schermo si e' aggiornato e ha spinto giu' o su i tasti)
    oppure sotto il dito e' cambiato tasto tra quando lo appoggi e quando lo alzi, quel tocco non conta:
    cosi' non si preme per sbaglio il tasto che e' scivolato al posto di quello voluto. */
