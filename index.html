@@ -17,7 +17,7 @@
 <style>
 :root{color-scheme:dark;--bg:#0a0a12;--bg2:#10101c;--panel:rgba(22,22,35,.92);--panel2:#20202f;--panel3:#2a2a3c;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--ink:#f2f1f7;--soft:#a3a2b8;--dim:#6f6e86;--red:#ff3b5c;--red2:#d42746;--red3:#8f1630;--gold:#ffc83d;--gold2:#e8a512;--gold3:#8a5a00;--blue:#4d7cff;--ok:#2ee59d;--r:20px;--disp:"Dela Gothic One",Rubik,sans-serif}
 *{box-sizing:border-box;min-width:0}
-html{background:var(--bg)}
+html{background:var(--bg);overflow-x:clip}
 body{margin:0;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh;background:
   radial-gradient(900px 520px at -10% -8%,rgba(255,59,92,.20),transparent 60%),
   radial-gradient(800px 600px at 110% 30%,rgba(77,124,255,.16),transparent 60%),
@@ -354,10 +354,11 @@ body.qcOn #app{padding-bottom:64px}
 .qcT{display:flex;flex-wrap:wrap;gap:6px}
 .qcT button{min-height:0;padding:8px 11px;border:0;border-radius:99px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:700 13.5px/1.1 Rubik,sans-serif;cursor:pointer}
 .qcF{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:22;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:min(420px,calc(100vw - 24px))}
-.qcM{display:flex;align-items:center;gap:10px;max-width:100%;padding:7px 18px 7px 7px;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 38%,#16151f),#16151f 75%);box-shadow:0 0 0 2px var(--pc),0 12px 32px rgba(0,0,0,.6),0 0 24px color-mix(in srgb,var(--pc) 45%,transparent);font-weight:800;font-size:16.5px;color:#fff;animation:qcIn .42s cubic-bezier(.2,1.4,.4,1) both;transition:opacity .35s,transform .35s;will-change:transform,opacity}
+.qcM{display:flex;align-items:center;gap:10px;max-width:100%;padding:7px 18px 7px 7px;border-radius:26px;background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 38%,#16151f),#16151f 75%);box-shadow:0 0 0 2px var(--pc),0 12px 32px rgba(0,0,0,.6),0 0 24px color-mix(in srgb,var(--pc) 45%,transparent);font-weight:800;font-size:16.5px;color:#fff;animation:qcIn .42s cubic-bezier(.2,1.4,.4,1) both;transition:opacity .35s,transform .35s;will-change:transform,opacity}
 .qcM i{flex:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:400 14px var(--disp);font-style:normal;color:#fff;background:var(--pc);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
-.qcM b{color:#fff;opacity:.75;font-size:13px;white-space:nowrap}
-.qcM span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qcM .qt{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.qcM b{color:#fff;opacity:.72;font-size:11.5px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.qcM .qt span{overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .qcM.big span{font-size:30px;line-height:1}
 .qcM.txt{animation:qcIn .42s cubic-bezier(.2,1.4,.4,1) both,qcSh .5s .42s ease-in-out}
 .qcM.out{animation:qcOut .35s ease-in forwards}
@@ -366,11 +367,13 @@ body.qcOn #app{padding-bottom:64px}
 .qcC span{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin-right:4px;white-space:nowrap}
 .qcC button{min-height:0;width:38px;height:38px;padding:0;border:0;border-radius:10px;background:rgba(255,255,255,.06);font-size:21px;line-height:1;cursor:pointer;box-shadow:none;flex:none}
 .qcC .qcIn{flex:1;min-width:0;height:38px;min-height:0;padding:0 10px;border-radius:10px;font-size:20px;text-align:center}
-.qcFly{position:fixed;bottom:20%;z-index:23;pointer-events:none;opacity:0;will-change:transform,opacity;animation:qcUp 2.6s var(--d) cubic-bezier(.3,.6,.5,1) forwards}
+.qcFlyW{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:23;contain:strict}
+.qcFly{position:absolute;bottom:20%;pointer-events:none;opacity:0;will-change:transform,opacity;animation:qcUp 2.6s var(--d) cubic-bezier(.3,.6,.5,1) forwards}
 .qcFly span{display:block;font-size:56px;line-height:1;will-change:transform;animation:qcWob .9s var(--d) ease-in-out infinite alternate}
 @keyframes qcUp{0%{opacity:0;transform:translate3d(0,40px,0)}10%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translate3d(var(--x),-320px,0)}}
 @keyframes qcWob{from{transform:translate3d(-14px,0,0) rotate(-12deg) scale(var(--s))}to{transform:translate3d(14px,0,0) rotate(12deg) scale(var(--s))}}
 @keyframes qcSh{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.away .awI{width:1.25em;height:1.25em;vertical-align:-.25em;margin-right:.35em;flex:none}
 @keyframes qcIn{from{opacity:0;transform:translateY(-14px) scale(.6)}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:linear-gradient(180deg,#fff,#e6e6ef);color:#14141c;padding:11px 18px;border-radius:14px;font-weight:700;z-index:40;max-width:90vw;box-shadow:0 14px 40px rgba(0,0,0,.5);animation:up .2s}
 .res{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
@@ -854,7 +857,7 @@ function hostAwayUI(){
   if(!hostOut&&!out.length){if(el)el.remove();return}
   const h=st.players.find(p=>p.host),list=a=>a.length>1?a.slice(0,-1).map(esc).join(', ')+' e '+esc(a[a.length-1]):esc(a[0]);
   const html=hostOut?`<b>⏸ Partita in pausa</b><span>${esc(h?h.name:'Chi ha creato la stanza')} è fuori dalla pagina del gioco.<br>Si riparte appena torna: non serve fare nulla.</span>`
-    :`⚠️ ${list(out)} ${out.length>1?'sono':'è'} fuori dalla pagina del gioco`;
+    :`<svg class="awI" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.4a2 2 0 0 1 3.4 0l8.4 14.6a2 2 0 0 1-1.7 3H3.6a2 2 0 0 1-1.7-3z" fill="#1a1208"/><path d="M12 9v5" stroke="#ffc83d" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.4" fill="#ffc83d"/></svg>${list(out)} ${out.length>1?'sono':'è'} fuori dalla pagina del gioco`;
   if(!el){el=document.createElement('div');el.id='away';el.setAttribute('role','alert');document.body.append(el)}
   const cls='away'+(hostOut?' block':'');if(el.className!==cls)el.className=cls;
   if(el._h!==html){el._h=html;el.innerHTML=html}
@@ -2509,7 +2512,7 @@ async function vsbLoad(list,anime,onStep){
 }
 
 /* ---------- regole (solo host) ---------- */
-const DEF={anime:[],extra:[],budget:100,size:5,timer:0,auto:false,showLv:false,lvRel:false,noRepeat:true,wheelMode:'groups',mix:true,skips:{on:false,start:1,who:'spinner',when:'first',buy:false,price:10,inc:5},lim:{},shown:true,fighters:false,vsb:{min:-1,max:-1},reserve:true,broke:'gift',roles:{on:false,names:[],choose:true},swaps:{on:false,start:1,buy:false,price:10,inc:5},openAll:false,bounty:false,norm:true,freeDrag:false,bidMode:'turn'};
+const DEF={anime:[],extra:[],budget:100,size:5,timer:0,auto:false,showLv:false,lvRel:false,lvGlob:false,noRepeat:true,wheelMode:'groups',mix:true,skips:{on:false,start:1,who:'spinner',when:'first',buy:false,price:10,inc:5},lim:{},shown:true,fighters:false,vsb:{min:-1,max:-1},reserve:true,broke:'gift',roles:{on:false,names:[],choose:true},swaps:{on:false,start:1,buy:false,price:10,inc:5},openAll:false,bounty:false,norm:true,freeDrag:false,bidMode:'turn'};
 const ROLE_DEF=['Capitano','Vice','Attaccante','Difensore','Stratega','Supporto','Jolly','Riserva','Riserva 2','Riserva 3'];
 const roleN=(c,i)=>(c.roles.names[i]||'').trim()||ROLE_DEF[i]||('Posto '+(i+1));
 /* icona e colore dei ruoli: scelti in automatico dal nome (si possono cambiare a mano) */
@@ -2543,7 +2546,7 @@ function normCfg(c){
   const lim={};for(const [id,x] of Object.entries(L)){if(!DB[id]||!x)continue;const y={arc:clampN(x.arc,0,lastArc(id),lastArc(id)),min:clampN(x.min,0,100,0),max:clampN(x.max,0,100,100),minN:String(x.minN||'').slice(0,40),maxN:String(x.maxN||'').slice(0,40)};if(y.arc<lastArc(id)||y.min>0||y.max<100)lim[id]=y}
   return {anime:Array.isArray(c.anime)?c.anime.map(Number).filter(Number.isFinite):clone(d.anime),
     extra:Array.isArray(c.extra)?c.extra.filter(a=>a&&Number.isFinite(Number(a.id))).map(a=>({id:Number(a.id),n:String(a.n||'?').slice(0,60),...(a.wd&&typeof a.wd==='object'?{wd:{o:String(a.wd.o||'').slice(0,12),c:String(a.wd.c||'').slice(0,12),p:String(a.wd.p||'all').slice(0,8),k:clampN(a.wd.k,10,80,30)}}:{})})):[],
-    budget:clampN(c.budget,10,10000,d.budget),size:clampN(c.size,1,10,d.size),timer:clampN(c.timer,0,120,d.timer),auto:c.auto===true,showLv:c.showLv===true,lvRel:c.lvRel===true,openAll:c.openAll===true,bidMode:c.bidMode==='free'?'free':'turn',freeDrag:c.freeDrag===true,bounty:c.bounty===true,norm:c.norm!==false,noRepeat:c.noRepeat!==false,wheelMode:['ten','all','groups'].includes(c.wheelMode)?c.wheelMode:(c.wheelAll===false?'ten':d.wheelMode),mix:c.mix!==false,
+    budget:clampN(c.budget,10,10000,d.budget),size:clampN(c.size,1,10,d.size),timer:clampN(c.timer,0,120,d.timer),auto:c.auto===true,showLv:c.showLv===true,lvRel:c.lvRel===true,lvGlob:c.lvGlob===true,openAll:c.openAll===true,bidMode:c.bidMode==='free'?'free':'turn',freeDrag:c.freeDrag===true,bounty:c.bounty===true,norm:c.norm!==false,noRepeat:c.noRepeat!==false,wheelMode:['ten','all','groups'].includes(c.wheelMode)?c.wheelMode:(c.wheelAll===false?'ten':d.wheelMode),mix:c.mix!==false,
     skips:{on:k.on===true,start:clampN(k.start,0,20,d.skips.start),who:k.who==='all'?'all':'spinner',when:k.when==='any'?'any':'first',buy:!!k.buy,price:clampN(k.price,0,10000,d.skips.price),inc:clampN(k.inc,0,10000,d.skips.inc)},
     reserve:c.reserve!==false,broke:c.broke==='empty'?'empty':'gift',
     roles:(r=>({on:r.on===true,choose:r.choose!==false,names:Array.isArray(r.names)?r.names.slice(0,10).map(x=>String(x||'').slice(0,24)):[],icons:Array.isArray(r.icons)?r.icons.slice(0,10).map(x=>String(x||'').slice(0,8)):[],cols:Array.isArray(r.cols)?r.cols.slice(0,10).map(x=>/^#[0-9a-f]{6}$/i.test(x)?x:''):[]}))(c.roles&&typeof c.roles==='object'?c.roles:{}),
@@ -3415,7 +3418,8 @@ function renderLobby(){
       ${c.wheelMode==='all'?tg('cM',c.mix,'Mescola le posizioni a ogni giro',dis):''}
       ${tg('cFD',c.freeDrag,'Tutti possono muovere la ruota',dis,'Spento: la tocca solo chi è di turno. Acceso: gli altri possono spostarla a mano, ma la lancia solo chi è di turno')}
       ${tg('cL',c.showLv,'Mostra la potenza dei personaggi',dis)}
-      ${c.showLv?tg('cLR',c.lvRel,'Solo un voto da 1 a 10',dis,'Spento: si vede la potenza precisa. Acceso: solo un voto indicativo, da 1 (il più debole in partita) a 10 (il più forte)'):''}
+      ${c.showLv?tg('cLR',c.lvRel,'Solo un voto da 1 a 10',dis,'Spento: si vede la potenza precisa. Acceso: solo un voto indicativo da 1 a 10'):''}
+      ${c.showLv&&c.lvRel?tg('cLG',c.lvGlob,'Voto su tutti gli anime',dis,'Acceso: il voto è uguale in ogni partita, sulla scala di tutti gli anime (10 = i più forti in assoluto). Spento: il voto è proporzionato agli anime in partita (1 = il più debole qui, 10 = il più forte qui)'):''}
 
     </div>
     <div class="flab">Offerte</div>
@@ -3445,7 +3449,7 @@ function renderLobby(){
   const on=(id,f)=>{if($(id))$(id).onchange=()=>{f($(id).value);broadcast()}};
   on('cB',v=>c.budget=clampN(v,10,10000,c.budget));on('cS',v=>c.size=clampN(v,1,10,c.size));on('cT',v=>c.timer=clampN(v,0,120,0));
   const onT=(id,f)=>{if($(id))$(id).onchange=()=>{f($(id).checked);broadcast()}};
-  onT('cA',v=>c.auto=v);onT('cR',v=>c.noRepeat=v);onT('cL',v=>c.showLv=v);onT('cLR',v=>c.lvRel=v);onT('cTB',v=>c.bidMode=v?'turn':'free');if($('cOA'))onT('cOA',v=>c.openAll=v);onT('cBt',v=>c.bounty=v);document.querySelectorAll('.mode[data-m]').forEach(b=>b.onclick=()=>{c.wheelMode=b.dataset.m;broadcast()});onT('cM',v=>c.mix=v);onT('cFD',v=>c.freeDrag=v);
+  onT('cA',v=>c.auto=v);onT('cR',v=>c.noRepeat=v);onT('cL',v=>c.showLv=v);onT('cLR',v=>c.lvRel=v);onT('cLG',v=>c.lvGlob=v);onT('cTB',v=>c.bidMode=v?'turn':'free');if($('cOA'))onT('cOA',v=>c.openAll=v);onT('cBt',v=>c.bounty=v);document.querySelectorAll('.mode[data-m]').forEach(b=>b.onclick=()=>{c.wheelMode=b.dataset.m;broadcast()});onT('cM',v=>c.mix=v);onT('cFD',v=>c.freeDrag=v);
   onT('kOn',v=>k.on=v);on('kS',v=>k.start=clampN(v,0,20,k.start));onT('kW',v=>k.who=v?'spinner':'all');onT('kWh',v=>k.when=v?'first':'any');
   onT('kB',v=>k.buy=v);on('kP',v=>k.price=clampN(v,0,10000,k.price));on('kI',v=>k.inc=clampN(v,0,10000,k.inc));
   onT('gS',v=>c.shown=v);onT('gF',v=>c.fighters=v);
@@ -5130,7 +5134,8 @@ function nextWheelHTML(){
   const left=st.pool?st.pool.length:st.poolN,shownN=st.next.items[0]?.kind?st.next.items.reduce((a,g)=>a+(g.cnt||0),0):st.next.items.length;
   return `${turnBig(nx,'gira la ruota')}<p class="wcnt">🎡 Ancora in gioco: <b>${left}</b> personaggi${shownN&&shownN<left?` · nella ruota ora: <b>${shownN}</b>`:''}</p>${viewBar()}${lensHTML(st.next.items)}<div class="wheelBox v-${view}" id="wbox">${PTR}${wheelSVG(st.next.items,hubOf(nx.id))}</div><p class="wheelCap" id="wcap">${cap}</p>${sub}${legendHTML(st.next.items)}${btn?`<p class="center" style="margin:6px 0 0"><button type="button" class="ghost x" id="bSpin">${esc(btn)}</button></p>`:''}`;
 }
-const relPow=v=>{const r=st.pr;if(!r||!(r[1]>r[0]))return 10;return Math.max(1,Math.min(10,Math.round(1+9*(v-r[0])/(r[1]-r[0]))))};
+const relPow=v=>{if(st.cfg.lvGlob)return Math.max(1,Math.min(10,Math.round(1+9*(v-1)/99))); // scala comune 1-100 di tutti gli anime (Saitama oltre: 10)
+  const r=st.pr;if(!r||!(r[1]>r[0]))return 10;return Math.max(1,Math.min(10,Math.round(1+9*(v-r[0])/(r[1]-r[0]))))};
 const cLabel=c=>c.a+(st.cfg.showLv&&typeof c.lv==='number'?(st.cfg.lvRel?' · forza '+relPow(c.lv)+'/10':' · potenza '+powPts(c.lv).toLocaleString('it-IT')):'');
 function stageHTML(){
   const ph=st.phase;
@@ -5630,17 +5635,19 @@ const QC=(()=>{
     const p=P(String(d.pid||'')),nm=String(p?p.name:d.n||'?').slice(0,20),big=isEmo(d.m);
     if(big)fly(d.m);
     const el=document.createElement('div');el.className='qcM'+(big?' big':' txt');el.style.setProperty('--pc',p?pcol(p):'#888');
-    el.innerHTML=`<i>${esc(nm.charAt(0).toUpperCase())}</i><b>${esc(p&&p.id===myPid()?'Tu':nm)}</b><span>${esc(d.m.slice(0,40))}</span>`;
+    el.innerHTML=`<i>${esc(nm.charAt(0).toUpperCase())}</i><div class="qt"><b>${esc(p&&p.id===myPid()?'Tu':nm)}</b><span>${esc(d.m.slice(0,40))}</span></div>`;
+    const aw=document.getElementById('away');fl.style.top=(aw?Math.round(aw.getBoundingClientRect().bottom)+10:64)+'px'; // sotto la barra gialla, se c'e'
     fl.append(el);while(fl.children.length>4)fl.firstChild.remove();
     const keep=big?3200:4500;setTimeout(()=>el.classList.add('out'),keep);setTimeout(()=>el.remove(),keep+400);
   }
   /* le emoji volano anche in mezzo allo schermo, ondeggiando: un po' fastidiose, apposta */
+  let fw=null;const flyW=()=>{if(!fw||!fw.isConnected){fw=document.createElement('div');fw.className='qcFlyW';document.body.append(fw)}return fw};
   function fly(m){
     if(document.querySelectorAll('.qcFly').length>8)return;
     const n=matchMedia('(prefers-reduced-motion: reduce)').matches?1:3;
     for(let i=0;i<n;i++){const f=document.createElement('div');f.className='qcFly';const sp=document.createElement('span');sp.textContent=m;f.append(sp);
-      f.style.cssText=`left:${(12+Math.random()*70).toFixed(1)}%;--d:${(i*.2).toFixed(2)}s;--s:${(.8+Math.random()*.5).toFixed(2)};--x:${((Math.random()-.5)*80).toFixed(0)}px`;
-      document.body.append(f);setTimeout(()=>f.remove(),2800+i*200)}
+      f.style.cssText=`left:calc(${(8+Math.random()*70).toFixed(1)}% - ${(Math.random()*20).toFixed(0)}px);--d:${(i*.2).toFixed(2)}s;--s:${(.8+Math.random()*.5).toFixed(2)};--x:${((Math.random()-.5)*60).toFixed(0)}px`;
+      flyW().append(f);setTimeout(()=>f.remove(),2800+i*200)}
   }
   function recv(d){if(!d.id||seen.has(d.id))return;seen.add(d.id);if(seen.size>300)seen.clear();show(d)}
   setInterval(draw,500);addEventListener('resize',draw);
@@ -5649,7 +5656,7 @@ const QC=(()=>{
 window.__asta={QC,bioClean,toIt,BIOX,get st(){return st},end,judgePrompt,doAct,spin,broadcast,dbPool,lvAt,dbLoadImgs,imgsOf,storeGame,gamesIdx,downloadGame,loadGame,dbImg,DB,simScore};
 render();
 handleHash();
-const BUILD='2026-12-09c';
+const BUILD='2026-12-09d';
 /* Tocchi sicuri: se un tasto si e' appena spostato (lo schermo si e' aggiornato e ha spinto giu' o su i tasti)
    oppure sotto il dito e' cambiato tasto tra quando lo appoggi e quando lo alzi, quel tocco non conta:
    cosi' non si preme per sbaglio il tasto che e' scivolato al posto di quello voluto. */
