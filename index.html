@@ -52,7 +52,7 @@ button:disabled{opacity:.38;cursor:default;filter:saturate(.4)}
 .sm{min-height:38px;font-size:13.5px;padding:0 12px;border-radius:11px}
 .icon{width:38px;padding:0;flex:none}.icon.wideI{width:auto;padding:0 10px}
 .small{font-size:12.5px}
-.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 130px}
+.row{display:flex;gap:12px;flex-wrap:wrap}[hidden]{display:none!important}.row>*{flex:1 1 130px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media(max-width:420px){.grid2{grid-template-columns:1fr}}
 label.f{display:block;font-size:12px;font-weight:700;letter-spacing:.4px;color:var(--soft)}label.f input,label.f select{margin-top:6px}
@@ -318,7 +318,7 @@ details.sec[open] summary b::before{transform:rotate(45deg) translate(-2px,-2px)
 .wallet .lbl{display:block;font-size:10.5px;font-weight:800;color:var(--soft);letter-spacing:1px}
 .wallet b{font:400 24px/1.15 var(--disp)}
 .warn{color:#ff8a9e;font-weight:700;font-size:14px;margin:8px 0 0}
-.bids{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:14px}
+.bids{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
 .bids button{min-height:64px;font:400 21px/1.05 var(--disp);padding:0;flex-direction:column;gap:2px}
 .bids button small{font:600 11px Rubik,sans-serif;opacity:.85}
 .stampBox{text-align:center;padding:16px}
@@ -5027,13 +5027,14 @@ function bidBoxHTML(){
   if(mx<=price)return `${forSelect()}${wal}<p class="warn">Non ti bastano i crediti per superare ${price}.</p><div class="row" style="margin-top:10px">${canPass(p)?'<button type="button" class="ghost" id="bPass">Passo</button>':''}${sk}</div>`;
   const inc=st.cfg.budget<=200?[1,2,5,10]:[1,5,10,25];
   return `${tp?turnBig(tp,'rilancia o passa'):''}${forSelect()}${wal}<div class="bids">${inc.map((s,i)=>{const v=price+s,no=v>mx;return `<button type="button" class="${no?'ghost':i?'gold':''} bidB" data-v="${v}"${no?' disabled':''}>+${s}<small>${no?'troppo':'= '+v}</small></button>`}).join('')}</div>
-    <div class="row" style="margin-top:10px"><input type="number" id="cv" min="${price+1}" max="${mx}" placeholder="Offri una cifra (da ${price+1} a ${mx})" inputmode="numeric"><button type="button" class="ghost" id="bCv" style="flex:0 0 auto">Offri</button></div>
+    <div class="row" style="margin-top:16px"><input type="number" id="cv" min="${price+1}" max="${mx}" placeholder="Offri una cifra (da ${price+1} a ${mx})" inputmode="numeric"><button type="button" class="ghost" id="bCv" style="flex:0 0 auto">Offri</button></div>
     <p class="warn" id="cvW" hidden></p>
-    <div class="row" style="margin-top:10px">${canPass(p)?'<button type="button" class="ghost" id="bPass">Passo</button>':''}${sk}</div>
+    <div class="row" style="margin-top:16px">${canPass(p)?'<button type="button" class="ghost" id="bPass">Passo</button>':''}${sk}</div>
     ${tp?(price===0&&p.id===st.cur.by?'<p class="muted" style="margin:8px 0 0">L\'hai girato tu: se passi e nessun altro offre, è tuo per 1 credito.</p>':''):price===0&&p.id===st.cur.by?`<p class="muted" style="margin:8px 0 0">L'hai girato tu: ${st.cfg.openAll?'se nessuno offre è tuo per 1 credito':'fai tu la prima offerta (anche solo 1), poi gli altri potranno rilanciare'}${canSkip(p)?'. Se non lo vuoi usa uno skip':''}.</p>`:price===0?'<p class="muted" style="margin:8px 0 0">«Passo» arriva dopo la prima offerta.</p>':''}`;
 }
 function waitTxt(){const n=stillIn().length,tp=turnOn()&&st.cur.turn&&P(st.cur.turn);if(tp)return 'Tocca a '+esc(tp.name)+'.';return st.cfg.timer?'Aspetta che qualcuno rilanci.':n?`Aspetto ${n===1?'1 giocatore':n+' giocatori'}: rilancio o «Passo».`:'Si chiude…'}
 const skOn=()=>st.cfg.skips.on;
+let bidMaxH=0;
 function updateBid(){
   if(st.phase!=='bid'||!$('pr'))return;
   // a turno, con più persone sullo stesso telefono: si passa da soli a chi tocca
@@ -5044,6 +5045,9 @@ function updateBid(){
   $('ld').innerHTML=l?`<div class="lbl">IN TESTA</div><span style="color:${pcol(l)}">${esc(l.name)}</span>`:'<div class="lbl">IN TESTA</div><span class="muted">nessuno</span>';
   $('hist').textContent=st.cur.hist.slice(1,3).map(h=>`${P(h.p)?.name||'?'} ${h.v}`).join(' · ');
   const v=$('cv')?.value,f=document.activeElement?.id==='cv';
+  /* il riquadro delle offerte non si accorcia mai durante l'asta di un personaggio: se si accorciasse la pagina
+     risalirebbe e al tocco successivo il dito finirebbe sul tasto sbagliato */
+  const bb=$('bidBox');if(bb){const h=bb.offsetHeight;if(h>bidMaxH)bidMaxH=h;bb.style.minHeight=bidMaxH?bidMaxH+'px':''}
   $('bidBox').innerHTML=bidBoxHTML()+bountyHTML()+(role==='host'&&stuck()?`<div class="row" style="margin-top:12px"><button type="button" class="ghost" id="bNow">${turnOn()&&st.cur.turn?'Fai passare '+esc(P(st.cur.turn)?.name||'chi manca')+': non è collegato':'Chiudi l\'asta: gli altri non sono collegati'}</button></div>`:'');
   if(v&&$('cv')){$('cv').value=v;if(f)$('cv').focus()}
   if($('cv')){const chk=()=>{const p=P(myPid()),x=Number($('cv').value),mx=p?maxBid(p):0,w=$('cvW');if(!w)return;
@@ -5108,7 +5112,8 @@ function renderGame(){
   if(!$('stage')||key!==stageKey){
     const gp=$('gpName')?.value||'',gpF=document.activeElement?.id==='gpName';
     $('app').innerHTML=`<div class="top" id="top"></div><div id="stage"></div><div class="drawer${drawerOpen?' open':''}" id="drw"><button type="button" class="drwH" id="drwT"></button><div class="drwB"><div id="myb"></div><div id="pls"></div><details class="logBox" id="logD"${logOpen?' open':''}><summary>Cronologia della partita</summary><div id="logL"></div></details>${role==='host'?`<div class="row" style="margin-top:14px"><input id="gpName" maxlength="40" placeholder="Nome per queste impostazioni"><button type="button" class="ghost" id="gpSave" style="flex:0 0 auto">Salva impostazioni</button></div>`:''}</div></div>${role==='host'?'<p style="text-align:right;margin-top:14px">'+undoBtn()+'<button type="button" class="ghost x" id="bEnd">Termina l\'asta</button></p>':''}`;
-    $('stage').innerHTML=stageHTML();stageKey=key;lastPrice=-1;
+    {const a=$('app'),h=a.offsetHeight;if(h){a.style.minHeight=h+'px';clearTimeout(a._mh);a._mh=setTimeout(()=>{a.style.minHeight=''},900)}}
+    $('stage').innerHTML=stageHTML();stageKey=key;lastPrice=-1;bidMaxH=0;
     if($('gpName')){$('gpName').value=gp;if(gpF)$('gpName').focus()}
     {const cd=document.querySelector('#stage .card');if(cd&&cd.querySelector('.bio')){const cid=st.cur&&st.cur.c?st.cur.c.id:'';if(cid&&window.__bioOpen===cid)cd.classList.add('open');cd.onclick=()=>{window.__bioOpen=cd.classList.toggle('open')?cid:'';if(st.cur&&st.cur.c)bioFetch(st.cur.c)}}if(st.cur&&st.cur.c)bioFetch(st.cur.c)}
     if(st.phase==='spin')runWheel();else{cancelAnimationFrame(wheelRaf);clearTimeout(wheelTo);if($('wbox')){setRot(0);bindDrag()}}
@@ -5421,12 +5426,66 @@ if(!window.mqtt)setTimeout(()=>{if(!window.mqtt&&!role){errMsg='Non riesco a car
 window.__asta={bioClean,toIt,BIOX,get st(){return st},end,judgePrompt,doAct,spin,broadcast,dbPool,lvAt,dbLoadImgs,imgsOf,storeGame,gamesIdx,downloadGame,loadGame,dbImg,DB,simScore};
 render();
 handleHash();
-const BUILD='2026-12-08w';
+const BUILD='2026-12-08x';
+/* Tocchi sicuri: se un tasto si e' appena spostato (lo schermo si e' aggiornato e ha spinto giu' o su i tasti)
+   oppure sotto il dito e' cambiato tasto tra quando lo appoggi e quando lo alzi, quel tocco non conta:
+   cosi' non si preme per sbaglio il tasto che e' scivolato al posto di quello voluto. */
+(function(){
+  const SEL='button,a[href],[role=button],.vote,.slot.sw,.tile,label,select,summary';
+  const WIN=600,MOVE=8;
+  let pos=new Map(),moved=new Map(),dirty=true,silent=false,down=null;
+  const sigOf=el=>{
+    if(el.id)return '#'+el.id;
+    const d=el.dataset,k=Object.keys(d).filter(x=>x!=='sure').sort().map(x=>x+'='+d[x]).join('&');
+    return el.tagName+'.'+(el.classList[0]||'')+'?'+k;
+  };
+  const snap=()=>{
+    const now=performance.now(),seen=new Map(),next=new Map();
+    for(const el of document.querySelectorAll(SEL)){
+      let s=sigOf(el);const n=(seen.get(s)||0)+1;seen.set(s,n);s+='#'+n;
+      const r=el.getBoundingClientRect();if(!r.width&&!r.height)continue;
+      const y=r.top+scrollY,x=r.left+scrollX;next.set(s,[x,y]);
+      if(!silent){const o=pos.get(s);if(!o||Math.abs(o[0]-x)>MOVE||Math.abs(o[1]-y)>MOVE)moved.set(s,now)}
+    }
+    pos=next;dirty=false;silent=false;
+    if(moved.size>200)for(const [k,t] of moved)if(now-t>WIN)moved.delete(k);
+  };
+  const mark=()=>{if(!dirty){dirty=true;requestAnimationFrame(()=>{if(dirty)snap()})}};
+  new MutationObserver(mark).observe(document.body,{childList:true,subtree:true,characterData:true});
+  try{new ResizeObserver(mark).observe(document.body)}catch(e){}
+  /* scorrere non e' uno spostamento: aggiorno le posizioni senza segnarlo */
+  addEventListener('scroll',()=>{silent=true;mark()},{capture:true,passive:true});
+  /* caratteri e immagini che finiscono di caricare spostano le cose senza cambiare la pagina: ogni secondo
+     riprendo le posizioni senza segnarle, cosi' conta solo cio' che si e' mosso davvero un attimo prima del tocco */
+  try{document.fonts&&document.fonts.addEventListener('loadingdone',()=>{silent=true;mark()})}catch(e){}
+  setInterval(()=>{if(!dirty&&!document.hidden){silent=true;snap()}},1000);
+  addEventListener('resize',()=>{silent=true;mark()});
+  const keyOf=el=>{
+    const all=document.querySelectorAll(SEL),s=sigOf(el);let n=0;
+    for(const x of all){if(sigOf(x)===s)n++;if(x===el)break}
+    return s+'#'+n;
+  };
+  const target=e=>e.target&&e.target.closest?e.target.closest(SEL):null;
+  document.addEventListener('pointerdown',e=>{
+    if(dirty)snap();
+    const el=target(e);if(!el){down={k:null,bad:false,t:performance.now()};return}
+    const k=keyOf(el),t=moved.get(k);
+    down={k,bad:t!=null&&performance.now()-t<WIN,t:performance.now()};
+  },{capture:true,passive:true});
+  document.addEventListener('click',e=>{
+    if(!e.isTrusted||e.detail===0)return; /* tastiera o click lanciati dal codice: lascio passare */
+    const el=target(e);if(!el||!down)return;
+    const d=down;down=null;
+    if(performance.now()-d.t>3000)return;
+    if(d.bad||keyOf(el)!==d.k){e.preventDefault();e.stopImmediatePropagation();log.push([d.bad?'spostato':'cambiato',keyOf(el),d.k]);if(log.length>20)log.shift()}
+  },true);
+  const log=[];window.__tap={snap,log,get moved(){return moved}};
+})();
 /* Avviso di aggiornamento: controlla spesso il file leggero version.txt (deve contenere lo stesso BUILD);
    se e' diverso lo conferma sulla pagina vera. Mai durante un'asta: compare appena l'asta finisce. */
 (function(){
   if(!/^https?:$/.test(location.protocol))return;
-  let found=false,bar=null,later=0,stale=false,busy=false,lastIdx=0;
+  let found=false,bar=null,mini=null,small=false,stale=false,busy=false,lastIdx=0;
   const quiet=()=>{try{return !st||!st.phase||st.phase==='lobby'||st.phase==='end'}catch(e){return true}};
   const css=document.createElement('style');
   css.textContent=`
@@ -5454,6 +5513,15 @@ const BUILD='2026-12-08w';
 .updBar .updX svg{width:12px;height:12px;display:block}
 .updBar .updGo{min-height:0;text-shadow:none}
 .updBar .updGo:active{box-shadow:0 2px 0 #b97a00}
+.updMini{display:flex;width:100%;align-items:center;gap:10px;min-height:0;margin:-8px 0 16px;padding:9px 12px 9px 10px;border-radius:14px;text-align:left;
+  background:linear-gradient(90deg,rgba(255,200,61,.16),rgba(255,200,61,.06));border:1px solid rgba(255,200,61,.55);color:#ffe3a0;font:600 14px Rubik,system-ui,sans-serif;
+  box-shadow:0 0 18px rgba(255,200,61,.12);text-shadow:none;animation:updPop .35s ease-out both}
+.updMini:active{transform:scale(.98);box-shadow:none}
+.updMini .mi{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,#ffd45c,#ffb21e);color:#2a1a00}
+.updMini svg{width:16px;height:16px}
+.updMini .mt{flex:1}
+.updMini .mg{flex:0 0 auto;padding:6px 12px;border-radius:10px;background:linear-gradient(180deg,#ffd45c,#ffb21e);color:#2a1a00;font-weight:700}
+@keyframes updPop{from{transform:translateY(-6px);opacity:0}to{transform:none;opacity:1}}
 @keyframes updIn{from{transform:translate(-50%,140%);opacity:0}to{transform:translate(-50%,0);opacity:1}}
 @keyframes updOut{to{transform:translate(-50%,140%);opacity:0}}
 @keyframes updRing{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.35);opacity:0}}
@@ -5462,18 +5530,30 @@ const BUILD='2026-12-08w';
 @media (prefers-reduced-motion:reduce){.updBar,.updBar *,.updBar *::after{animation:none!important}}`;
   document.head.append(css);
   const hide=()=>{if(!bar)return;const b=bar;bar=null;b.classList.add('out');setTimeout(()=>b.remove(),300)};
+  const ICO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>';
+  const reload=btn=>{btn.disabled=true;btn.lastChild.textContent='Carico…';const nav=()=>location.replace(location.pathname+'?v='+Date.now()+location.hash);
+      try{fetch(location.pathname,{cache:'reload'}).then(nav,nav)}catch(e){nav()}};
+  const showMini=on=>{
+    const hd=document.querySelector('header');
+    if(!on||!hd){if(mini){mini.remove();mini=null}return}
+    if(mini&&mini.isConnected)return;
+    mini=document.createElement('button');mini.type='button';mini.className='updMini';mini.setAttribute('aria-label','Aggiorna il gioco');
+    mini.innerHTML='<span class="mi">'+ICO+'</span><span class="mt">Nuova versione del gioco</span><span class="mg">Aggiorna</span>';mini.onclick=()=>reload(mini);
+    hd.after(mini);
+  };
   const show=()=>{
     if(!found)return;
-    if(!quiet()||Date.now()<later){hide();return}
+    if(!quiet()){hide();showMini(false);return}
+    if(small){hide();showMini(true);return}
+    showMini(false);
     if(bar)return;
     bar=document.createElement('div');bar.className='updBar';bar.setAttribute('role','alert');
-    bar.innerHTML='<span class="updIc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></span>'
+    bar.innerHTML='<span class="updIc">'+ICO+'</span>'
       +'<span class="updTx"><b>Nuova versione!</b><span>Ci sono novità nel gioco</span></span>'
-      +'<button type="button" class="updGo">Aggiorna</button><button type="button" class="updX" aria-label="Più tardi"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button>';
+      +'<button type="button" class="updGo"><span>Aggiorna</span></button><button type="button" class="updX" aria-label="Più tardi"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button>';
     const go=bar.querySelector('.updGo');
-    go.onclick=()=>{go.disabled=true;go.textContent='Carico…';const nav=()=>location.replace(location.pathname+'?v='+Date.now()+location.hash);
-      try{fetch(location.pathname,{cache:'reload'}).then(nav,nav)}catch(e){nav()}};
-    bar.querySelector('.updX').onclick=()=>{later=Date.now()+3*60*1000;hide()};
+    go.onclick=()=>reload(go);
+    bar.querySelector('.updX').onclick=()=>{small=true;hide();showMini(true)};
     document.body.append(bar);
     try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
   };
