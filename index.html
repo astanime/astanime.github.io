@@ -339,6 +339,32 @@ details.sec[open] summary b::before{transform:rotate(45deg) translate(-2px,-2px)
 .mem img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;border-radius:12px;display:block;margin-bottom:6px;background:#222;box-shadow:0 0 0 1px var(--line2),0 8px 18px rgba(0,0,0,.35)}
 .mem b{display:block;font-size:13px}
 .away{position:fixed;left:0;right:0;top:0;z-index:60;padding:14px 16px;background:#ffc83d;color:#1a1300;font-weight:800;font-size:16.5px;line-height:1.35;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.6)}.away.block{bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(8,8,14,.9);color:#fff}.away.block b{font-size:28px;color:#ffc83d}.away.block span{font-size:17px;font-weight:600;max-width:440px}
+/* chat veloce */
+.qcB{position:fixed;right:12px;bottom:18px;z-index:20;width:50px;height:50px;min-height:0;padding:0;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#2e2c44,#1b1a2a);box-shadow:inset 0 0 0 1px var(--line2),0 10px 26px rgba(0,0,0,.55);color:var(--gold);cursor:pointer;transition:bottom .25s,transform .15s}
+.qcB:active{transform:scale(.92)}
+body.qcOn #app{padding-bottom:64px}
+.qcB svg{width:24px;height:24px}
+.qcB.on{background:linear-gradient(180deg,#ffd66b,var(--gold2));color:#1a1208}
+.qcP{position:fixed;right:12px;z-index:21;width:min(330px,calc(100vw - 24px));padding:12px;border-radius:20px;background:rgba(20,19,31,.97);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px var(--line2),0 22px 50px rgba(0,0,0,.6);animation:up .16s;max-height:min(62vh,500px);overflow-y:auto;overscroll-behavior:contain}
+.qcE{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:10px}
+.qcE button{min-height:0;height:40px;padding:0;border:0;border-radius:12px;background:rgba(255,255,255,.05);font-size:24px;line-height:1;cursor:pointer;box-shadow:none}
+.qcE button:active,.qcT button:active{transform:scale(.92)}
+.qcT{display:flex;flex-wrap:wrap;gap:6px}
+.qcT button{min-height:0;padding:8px 11px;border:0;border-radius:99px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:700 13.5px/1.1 Rubik,sans-serif;cursor:pointer}
+.qcF{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:22;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:min(420px,calc(100vw - 24px))}
+.qcM{display:flex;align-items:center;gap:8px;max-width:100%;padding:6px 14px 6px 6px;border-radius:99px;background:rgba(20,19,31,.95);box-shadow:inset 0 0 0 1px var(--line2),0 10px 28px rgba(0,0,0,.55);font-weight:700;font-size:14px;animation:qcIn .25s cubic-bezier(.2,.9,.3,1.3);transition:opacity .4s,transform .4s}
+.qcM i{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:400 12px var(--disp);font-style:normal;color:#fff;background:var(--pc)}
+.qcM b{color:var(--pc);filter:brightness(1.35);white-space:nowrap}
+.qcM span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qcM.big span{font-size:28px;line-height:1}
+.qcM.out{opacity:0;transform:translateY(-8px) scale(.96)}
+.qcC{display:flex;align-items:center;gap:4px;margin-bottom:10px;padding:4px 4px 4px 10px;border-radius:14px;background:rgba(255,255,255,.04)}
+.qcC span{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin-right:4px;white-space:nowrap}
+.qcC button{min-height:0;width:38px;height:38px;padding:0;border:0;border-radius:10px;background:rgba(255,255,255,.06);font-size:21px;line-height:1;cursor:pointer;box-shadow:none;flex:none}
+.qcC .qcIn{flex:1;min-width:0;height:38px;min-height:0;padding:0 10px;border-radius:10px;font-size:20px;text-align:center}
+.qcFly{position:fixed;bottom:22%;z-index:23;font-size:calc(58px*var(--s));line-height:1;pointer-events:none;opacity:0;animation:qcFly 2.2s var(--d) cubic-bezier(.25,.7,.4,1) forwards;filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
+@keyframes qcFly{0%{opacity:0;transform:translateY(30px) scale(.4) rotate(0)}12%{opacity:1;transform:translateY(0) scale(1.15) rotate(-12deg)}30%{transform:translate(calc(var(--x)*.3),-60px) scale(1) rotate(14deg)}50%{transform:translate(calc(var(--x)*-.4),-130px) rotate(-14deg)}70%{opacity:1;transform:translate(calc(var(--x)*.6),-200px) rotate(12deg)}100%{opacity:0;transform:translate(var(--x),-280px) scale(.8) rotate(-8deg)}}
+@keyframes qcIn{from{opacity:0;transform:translateY(-10px) scale(.9)}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:linear-gradient(180deg,#fff,#e6e6ef);color:#14141c;padding:11px 18px;border-radius:14px;font-weight:700;z-index:40;max-width:90vw;box-shadow:0 14px 40px rgba(0,0,0,.5);animation:up .2s}
 .res{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .res b small.resT{display:block;font-size:11.5px;font-weight:700;color:var(--gold);letter-spacing:.02em}.res b small.resT.auto{color:#ff9a5c}
@@ -3106,6 +3132,7 @@ function livePub(a){
   liveLast=t;try{cli.publish(TOPIC+code+'/live',JSON.stringify({pid:me.pid,a:Math.round(a*10)/10,n:++liveN}),{qos:0})}catch{}
 }
 function onLive(d){
+  if(d&&d.qc){QC.recv(d);return}
   if(!d||d.pid===me.pid||myDrag||!Number.isFinite(d.a)||!['ready','sold'].includes(st?.phase))return;
   const b=$('wbox');if(!b||b.classList.contains('go'))return;
   // i messaggi possono arrivare in disordine: quelli vecchi si buttano
@@ -5546,10 +5573,76 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{if(e.target.id==='forSel'){forPid=e.target.value;swapSel=null;stageKey='';render()}});
 if(!window.mqtt)setTimeout(()=>{if(!window.mqtt&&!role){errMsg='Non riesco a caricare il collegamento online. Controlla internet e ricarica la pagina.';render()}},4000);
+/* chat veloce: frasi pronte ed emoji, per tutti quelli nella stanza. Passa sul canale «live» (come la ruota trascinata):
+   niente viene salvato, chi non c'e' non lo vede */
+const QC=(()=>{
+  const EMO=['😂','😱','😡','😏','🔥','👏','💸','😭','🤯','👀','🙏','💀','🤡','🫵','🥱','😴','🐌','🙄','🤑','💩','🧂','🤏','🐐','👋'];
+  const isEmo=m=>typeof m==='string'&&m.length<=16&&/^(?:\p{Extended_Pictographic}|\p{Emoji_Component}|‍|️|\p{Regional_Indicator})+$/u.test(m)&&!/^[0-9#*]+$/.test(m);
+  const myE=()=>{try{return JSON.parse(localStorage.getItem('asta-qc-emo')||'[]').filter(isEmo).slice(0,6)}catch{return[]}};
+  const TXT=['Offri, tirchio! 💸','Hai pagato QUANTO?! 😂','Ruota truccata!','Che furto! 🥷','Grazie per i crediti 🤑','Squadra da asilo 🍼','Pure mia nonna lo batte','Lo usi come soprammobile?','Sbrigati, sto invecchiando 🐌','Skill issue','Ti piango addosso 😭','È mio, giù le mani!','GG facile 😎','Passo'];
+  let open=false,last=0,b=null,pn=null,fl=null;const seen=new Set();
+  const live=()=>(role==='host'||role==='guest')&&cli&&code&&st&&Array.isArray(st.players)&&st.players.filter(p=>!p.local).length>1;
+  const ui=()=>{
+    if(!b){
+      b=document.createElement('button');b.type='button';b.className='qcB';b.setAttribute('aria-label','Chat veloce');
+      b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="2.6"/></svg>';
+      b.onclick=()=>{open=!open;draw()};document.body.append(b);
+      fl=document.createElement('div');fl.className='qcF';document.body.append(fl);
+      document.addEventListener('pointerdown',e=>{if(open&&!e.target.closest('.qcP,.qcB')){open=false;draw()}},true);
+    }
+  };
+  const bottom=()=>{const d=document.getElementById('drw');return d&&!d.classList.contains('open')?Math.round(innerHeight-d.getBoundingClientRect().top)+12:18};
+  function draw(){
+    const on=live();if(!on&&!b)return;ui();
+    if(!on){b.hidden=true;open=false}else b.hidden=false;
+    document.body.classList.toggle('qcOn',on);
+    b.style.bottom=bottom()+'px';b.classList.toggle('on',open);
+    if(open&&!pn){
+      pn=document.createElement('div');pn.className='qcP';
+      const mine=myE();
+      pn.innerHTML=`<div class="qcE">${EMO.map(e=>`<button type="button" data-m="${e}">${e}</button>`).join('')}</div><div class="qcC"><span>Le tue</span>${mine.map(e=>`<button type="button" data-m="${esc(e)}">${esc(e)}</button>`).join('')}<input class="qcIn" maxlength="16" placeholder="${mine.length?'+':'Scrivi un’emoji…'}" enterkeyhint="send" autocomplete="off"></div><div class="qcT">${TXT.map(t=>`<button type="button" data-m="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
+      pn.onclick=e=>{const x=e.target.closest('[data-m]');if(x){say(x.dataset.m);open=false;draw()}};
+      const inp=pn.querySelector('.qcIn');
+      const go=()=>{const v=inp.value.replace(/\s+/g,'');if(!v)return;if(!isEmo(v)){toast('Qui vanno solo emoji');return}
+        try{localStorage.setItem('asta-qc-emo',JSON.stringify([v,...myE().filter(x=>x!==v)].slice(0,6)))}catch{}say(v);open=false;draw()};
+      inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
+      document.body.append(pn);
+    }
+    if(!open&&pn){pn.remove();pn=null}
+    if(pn)pn.style.bottom=(bottom()+60)+'px';
+  }
+  function say(m){
+    const t=Date.now();if(t-last<700||!live())return;last=t;
+    const pid=myPid(),p=P(pid),id=Math.random().toString(36).slice(2,9);
+    const d={qc:1,id,pid,n:p?p.name:me.name,m:String(m).slice(0,40)};
+    seen.add(id);show(d);
+    try{cli.publish(TOPIC+code+'/live',JSON.stringify(d),{qos:0})}catch{}
+  }
+  function show(d){
+    if(!d||typeof d.m!=='string'||!(TXT.includes(d.m)||isEmo(d.m))||!fl&&!(ui(),fl))return;
+    const p=P(String(d.pid||'')),nm=String(p?p.name:d.n||'?').slice(0,20),big=isEmo(d.m);
+    if(big)fly(d.m);
+    const el=document.createElement('div');el.className='qcM'+(big?' big':'');el.style.setProperty('--pc',p?pcol(p):'#888');
+    el.innerHTML=`<i>${esc(nm.charAt(0).toUpperCase())}</i><b>${esc(p&&p.id===myPid()?'Tu':nm)}</b><span>${esc(d.m.slice(0,40))}</span>`;
+    fl.append(el);while(fl.children.length>4)fl.firstChild.remove();
+    setTimeout(()=>el.classList.add('out'),3200);setTimeout(()=>el.remove(),3700);
+  }
+  /* le emoji volano anche in mezzo allo schermo, ondeggiando: un po' fastidiose, apposta */
+  function fly(m){
+    if(document.querySelectorAll('.qcFly').length>8)return;
+    const n=matchMedia('(prefers-reduced-motion: reduce)').matches?1:3;
+    for(let i=0;i<n;i++){const f=document.createElement('div');f.className='qcFly';f.textContent=m;
+      f.style.cssText=`left:${(12+Math.random()*70).toFixed(1)}%;--d:${(i*.16).toFixed(2)}s;--s:${(.8+Math.random()*.5).toFixed(2)};--x:${((Math.random()-.5)*80).toFixed(0)}px`;
+      document.body.append(f);setTimeout(()=>f.remove(),2400+i*160)}
+  }
+  function recv(d){if(!d.id||seen.has(d.id))return;seen.add(d.id);if(seen.size>300)seen.clear();show(d)}
+  setInterval(draw,500);addEventListener('resize',draw);
+  return {recv,say,draw};
+})();
 window.__asta={bioClean,toIt,BIOX,get st(){return st},end,judgePrompt,doAct,spin,broadcast,dbPool,lvAt,dbLoadImgs,imgsOf,storeGame,gamesIdx,downloadGame,loadGame,dbImg,DB,simScore};
 render();
 handleHash();
-const BUILD='2026-12-09a';
+const BUILD='2026-12-09b';
 /* Tocchi sicuri: se un tasto si e' appena spostato (lo schermo si e' aggiornato e ha spinto giu' o su i tasti)
    oppure sotto il dito e' cambiato tasto tra quando lo appoggi e quando lo alzi, quel tocco non conta:
    cosi' non si preme per sbaglio il tasto che e' scivolato al posto di quello voluto. */
