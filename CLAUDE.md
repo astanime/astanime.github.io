@@ -181,3 +181,7 @@ La cartella `recuperati/` non fa parte del sito: non va pubblicata su GitHub Pag
 - La scheda aperta resta aperta anche quando lo schermo si aggiorna (`window.__bioOpen`).
 - Copertina di film e serie cercati: `wdCovers(ids)` prende l'immagine principale della pagina Wikipedia inglese (di solito la locandina), altrimenti P18; se è un logo (`tLogo`) si mostra intero su fondo chiaro. Le liste di persone restano con la lettera.
 - Liste di persone: niente copertina ma simbolo del mestiere (`JOB_ICO`, `pplIcon(a)`): microfono per i cantanti ecc. Richiesta dell'utente.
+
+## Pubblicazione (8 dic 2026)
+- Richiesta dell'utente, alla lettera: «senti aggiorna il sito e basta». Pubblicato su `main` senza la prova con due telefoni (ruota condivisa, offerte a turno col timer, Annulla visto da un ospite, pausa, bot con ruoli/scambi restano NON provati con dispositivi veri). BUILD `2026-12-08t`.
+- L'avviso di aggiornamento era già pubblicato dal 7 dic (`2026-12-07c`).
