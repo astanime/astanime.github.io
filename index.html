@@ -343,7 +343,9 @@ details.sec[open] summary b::before{transform:rotate(45deg) translate(-2px,-2px)
 .qcB{position:fixed;right:12px;bottom:18px;z-index:20;width:50px;height:50px;min-height:0;padding:0;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#2e2c44,#1b1a2a);box-shadow:inset 0 0 0 1px var(--line2),0 10px 26px rgba(0,0,0,.55);color:var(--gold);cursor:pointer;transition:bottom .25s,transform .15s}
 .qcB:active{transform:scale(.92)}
 body.qcOn #app{padding-bottom:64px}
-.qcB svg{width:24px;height:24px}
+.qcB svg{width:26px;height:26px;display:block}
+.qcB .qd{fill:#1b1a2a}
+.qcB.on .qd{fill:#ffd66b}
 .qcB.on{background:linear-gradient(180deg,#ffd66b,var(--gold2));color:#1a1208}
 .qcP{position:fixed;right:12px;z-index:21;width:min(330px,calc(100vw - 24px));padding:12px;border-radius:20px;background:rgba(20,19,31,.97);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px var(--line2),0 22px 50px rgba(0,0,0,.6);animation:up .16s;max-height:min(62vh,500px);overflow-y:auto;overscroll-behavior:contain}
 .qcE{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:10px}
@@ -352,19 +354,24 @@ body.qcOn #app{padding-bottom:64px}
 .qcT{display:flex;flex-wrap:wrap;gap:6px}
 .qcT button{min-height:0;padding:8px 11px;border:0;border-radius:99px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:700 13.5px/1.1 Rubik,sans-serif;cursor:pointer}
 .qcF{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:22;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:min(420px,calc(100vw - 24px))}
-.qcM{display:flex;align-items:center;gap:8px;max-width:100%;padding:6px 14px 6px 6px;border-radius:99px;background:rgba(20,19,31,.95);box-shadow:inset 0 0 0 1px var(--line2),0 10px 28px rgba(0,0,0,.55);font-weight:700;font-size:14px;animation:qcIn .25s cubic-bezier(.2,.9,.3,1.3);transition:opacity .4s,transform .4s}
-.qcM i{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:400 12px var(--disp);font-style:normal;color:#fff;background:var(--pc)}
-.qcM b{color:var(--pc);filter:brightness(1.35);white-space:nowrap}
+.qcM{display:flex;align-items:center;gap:10px;max-width:100%;padding:7px 18px 7px 7px;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 38%,#16151f),#16151f 75%);box-shadow:0 0 0 2px var(--pc),0 12px 32px rgba(0,0,0,.6),0 0 24px color-mix(in srgb,var(--pc) 45%,transparent);font-weight:800;font-size:16.5px;color:#fff;animation:qcIn .42s cubic-bezier(.2,1.4,.4,1) both;transition:opacity .35s,transform .35s;will-change:transform,opacity}
+.qcM i{flex:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:400 14px var(--disp);font-style:normal;color:#fff;background:var(--pc);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+.qcM b{color:#fff;opacity:.75;font-size:13px;white-space:nowrap}
 .qcM span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.qcM.big span{font-size:28px;line-height:1}
-.qcM.out{opacity:0;transform:translateY(-8px) scale(.96)}
+.qcM.big span{font-size:30px;line-height:1}
+.qcM.txt{animation:qcIn .42s cubic-bezier(.2,1.4,.4,1) both,qcSh .5s .42s ease-in-out}
+.qcM.out{animation:qcOut .35s ease-in forwards}
+@keyframes qcOut{to{opacity:0;transform:translateY(-10px) scale(.94)}}
 .qcC{display:flex;align-items:center;gap:4px;margin-bottom:10px;padding:4px 4px 4px 10px;border-radius:14px;background:rgba(255,255,255,.04)}
 .qcC span{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin-right:4px;white-space:nowrap}
 .qcC button{min-height:0;width:38px;height:38px;padding:0;border:0;border-radius:10px;background:rgba(255,255,255,.06);font-size:21px;line-height:1;cursor:pointer;box-shadow:none;flex:none}
 .qcC .qcIn{flex:1;min-width:0;height:38px;min-height:0;padding:0 10px;border-radius:10px;font-size:20px;text-align:center}
-.qcFly{position:fixed;bottom:22%;z-index:23;font-size:calc(58px*var(--s));line-height:1;pointer-events:none;opacity:0;animation:qcFly 2.2s var(--d) cubic-bezier(.25,.7,.4,1) forwards;filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
-@keyframes qcFly{0%{opacity:0;transform:translateY(30px) scale(.4) rotate(0)}12%{opacity:1;transform:translateY(0) scale(1.15) rotate(-12deg)}30%{transform:translate(calc(var(--x)*.3),-60px) scale(1) rotate(14deg)}50%{transform:translate(calc(var(--x)*-.4),-130px) rotate(-14deg)}70%{opacity:1;transform:translate(calc(var(--x)*.6),-200px) rotate(12deg)}100%{opacity:0;transform:translate(var(--x),-280px) scale(.8) rotate(-8deg)}}
-@keyframes qcIn{from{opacity:0;transform:translateY(-10px) scale(.9)}}
+.qcFly{position:fixed;bottom:20%;z-index:23;pointer-events:none;opacity:0;will-change:transform,opacity;animation:qcUp 2.6s var(--d) cubic-bezier(.3,.6,.5,1) forwards}
+.qcFly span{display:block;font-size:56px;line-height:1;will-change:transform;animation:qcWob .9s var(--d) ease-in-out infinite alternate}
+@keyframes qcUp{0%{opacity:0;transform:translate3d(0,40px,0)}10%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translate3d(var(--x),-320px,0)}}
+@keyframes qcWob{from{transform:translate3d(-14px,0,0) rotate(-12deg) scale(var(--s))}to{transform:translate3d(14px,0,0) rotate(12deg) scale(var(--s))}}
+@keyframes qcSh{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+@keyframes qcIn{from{opacity:0;transform:translateY(-14px) scale(.6)}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:linear-gradient(180deg,#fff,#e6e6ef);color:#14141c;padding:11px 18px;border-radius:14px;font-weight:700;z-index:40;max-width:90vw;box-shadow:0 14px 40px rgba(0,0,0,.5);animation:up .2s}
 .res{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .res b small.resT{display:block;font-size:11.5px;font-weight:700;color:var(--gold);letter-spacing:.02em}.res b small.resT.auto{color:#ff9a5c}
@@ -5585,7 +5592,7 @@ const QC=(()=>{
   const ui=()=>{
     if(!b){
       b=document.createElement('button');b.type='button';b.className='qcB';b.setAttribute('aria-label','Chat veloce');
-      b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="2.6"/></svg>';
+      b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.48 3 2 6.58 2 11c0 2.39 1.31 4.53 3.38 6L4.6 21.2l4.7-2.5c.87.2 1.77.3 2.7.3 5.52 0 10-3.58 10-8s-4.48-8-10-8z"/><circle class="qd" cx="7.6" cy="11" r="1.5"/><circle class="qd" cx="12" cy="11" r="1.5"/><circle class="qd" cx="16.4" cy="11" r="1.5"/></svg>';
       b.onclick=()=>{open=!open;draw()};document.body.append(b);
       fl=document.createElement('div');fl.className='qcF';document.body.append(fl);
       document.addEventListener('pointerdown',e=>{if(open&&!e.target.closest('.qcP,.qcB')){open=false;draw()}},true);
@@ -5622,27 +5629,27 @@ const QC=(()=>{
     if(!d||typeof d.m!=='string'||!(TXT.includes(d.m)||isEmo(d.m))||!fl&&!(ui(),fl))return;
     const p=P(String(d.pid||'')),nm=String(p?p.name:d.n||'?').slice(0,20),big=isEmo(d.m);
     if(big)fly(d.m);
-    const el=document.createElement('div');el.className='qcM'+(big?' big':'');el.style.setProperty('--pc',p?pcol(p):'#888');
+    const el=document.createElement('div');el.className='qcM'+(big?' big':' txt');el.style.setProperty('--pc',p?pcol(p):'#888');
     el.innerHTML=`<i>${esc(nm.charAt(0).toUpperCase())}</i><b>${esc(p&&p.id===myPid()?'Tu':nm)}</b><span>${esc(d.m.slice(0,40))}</span>`;
     fl.append(el);while(fl.children.length>4)fl.firstChild.remove();
-    setTimeout(()=>el.classList.add('out'),3200);setTimeout(()=>el.remove(),3700);
+    const keep=big?3200:4500;setTimeout(()=>el.classList.add('out'),keep);setTimeout(()=>el.remove(),keep+400);
   }
   /* le emoji volano anche in mezzo allo schermo, ondeggiando: un po' fastidiose, apposta */
   function fly(m){
     if(document.querySelectorAll('.qcFly').length>8)return;
     const n=matchMedia('(prefers-reduced-motion: reduce)').matches?1:3;
-    for(let i=0;i<n;i++){const f=document.createElement('div');f.className='qcFly';f.textContent=m;
-      f.style.cssText=`left:${(12+Math.random()*70).toFixed(1)}%;--d:${(i*.16).toFixed(2)}s;--s:${(.8+Math.random()*.5).toFixed(2)};--x:${((Math.random()-.5)*80).toFixed(0)}px`;
-      document.body.append(f);setTimeout(()=>f.remove(),2400+i*160)}
+    for(let i=0;i<n;i++){const f=document.createElement('div');f.className='qcFly';const sp=document.createElement('span');sp.textContent=m;f.append(sp);
+      f.style.cssText=`left:${(12+Math.random()*70).toFixed(1)}%;--d:${(i*.2).toFixed(2)}s;--s:${(.8+Math.random()*.5).toFixed(2)};--x:${((Math.random()-.5)*80).toFixed(0)}px`;
+      document.body.append(f);setTimeout(()=>f.remove(),2800+i*200)}
   }
   function recv(d){if(!d.id||seen.has(d.id))return;seen.add(d.id);if(seen.size>300)seen.clear();show(d)}
   setInterval(draw,500);addEventListener('resize',draw);
   return {recv,say,draw};
 })();
-window.__asta={bioClean,toIt,BIOX,get st(){return st},end,judgePrompt,doAct,spin,broadcast,dbPool,lvAt,dbLoadImgs,imgsOf,storeGame,gamesIdx,downloadGame,loadGame,dbImg,DB,simScore};
+window.__asta={QC,bioClean,toIt,BIOX,get st(){return st},end,judgePrompt,doAct,spin,broadcast,dbPool,lvAt,dbLoadImgs,imgsOf,storeGame,gamesIdx,downloadGame,loadGame,dbImg,DB,simScore};
 render();
 handleHash();
-const BUILD='2026-12-09b';
+const BUILD='2026-12-09c';
 /* Tocchi sicuri: se un tasto si e' appena spostato (lo schermo si e' aggiornato e ha spinto giu' o su i tasti)
    oppure sotto il dito e' cambiato tasto tra quando lo appoggi e quando lo alzi, quel tocco non conta:
    cosi' non si preme per sbaglio il tasto che e' scivolato al posto di quello voluto. */
