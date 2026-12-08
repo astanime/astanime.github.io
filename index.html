@@ -5421,34 +5421,73 @@ if(!window.mqtt)setTimeout(()=>{if(!window.mqtt&&!role){errMsg='Non riesco a car
 window.__asta={bioClean,toIt,BIOX,get st(){return st},end,judgePrompt,doAct,spin,broadcast,dbPool,lvAt,dbLoadImgs,imgsOf,storeGame,gamesIdx,downloadGame,loadGame,dbImg,DB,simScore};
 render();
 handleHash();
-const BUILD='2026-12-08u';
-/* Avviso di aggiornamento: guarda se sul sito c'e' una versione piu' nuova; mai durante un'asta */
+const BUILD='2026-12-08v';
+/* Avviso di aggiornamento: controlla spesso il file leggero version.txt (deve contenere lo stesso BUILD);
+   se e' diverso lo conferma sulla pagina vera. Mai durante un'asta: compare appena l'asta finisce. */
 (function(){
   if(!/^https?:$/.test(location.protocol))return;
-  let found=false,bar=null;
+  let found=false,bar=null,later=0,stale=false,busy=false,lastIdx=0;
   const quiet=()=>{try{return !st||!st.phase||st.phase==='lobby'||st.phase==='end'}catch(e){return true}};
+  const css=document.createElement('style');
+  css.textContent=`
+.updBar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:99999;width:min(460px,calc(100vw - 20px));
+  transform:translate(-50%,0);display:flex;align-items:center;gap:13px;padding:13px 13px 13px 14px;border-radius:22px;color:var(--ink,#f2f1f7);
+  background:linear-gradient(#1a1824,#14131d) padding-box,linear-gradient(120deg,#ffe08a,#ffc83d 35%,#e8a512 65%,#ff8a3d) border-box;border:2px solid transparent;
+  box-shadow:0 14px 40px rgba(0,0,0,.6),0 0 0 6px rgba(255,200,61,.10),0 0 38px rgba(255,200,61,.28);
+  font:500 14px Rubik,system-ui,sans-serif;animation:updIn .55s cubic-bezier(.2,1.35,.4,1) both}
+.updBar.out{animation:updOut .3s ease-in both}
+.updIc{flex:0 0 42px;height:42px;border-radius:50%;display:grid;place-items:center;position:relative;
+  background:radial-gradient(circle at 35% 30%,#fff2c4,#ffc83d 45%,#e8a512);color:#3b2600;box-shadow:0 4px 14px rgba(255,200,61,.45)}
+.updIc::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid rgba(255,200,61,.7);animation:updRing 1.8s ease-out infinite}
+.updIc svg{width:24px;height:24px;animation:updSpin 2.4s ease-in-out infinite}
+.updTx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.2}
+.updTx b{font-family:var(--disp,"Dela Gothic One",sans-serif);font-weight:400;font-size:16px;white-space:nowrap;letter-spacing:.01em;color:#ffd66b}
+.updTx span{color:var(--soft,#a3a2b8);font-size:12.5px}
+.updGo{flex:0 0 auto;position:relative;overflow:hidden;border:0;border-radius:14px;padding:12px 14px;cursor:pointer;
+  background:linear-gradient(180deg,#ffd45c,#ffb21e);color:#2a1a00;font:700 15px Rubik,system-ui,sans-serif;box-shadow:0 4px 0 #b97a00,0 6px 16px rgba(255,178,30,.35)}
+.updGo:active{transform:translateY(2px);box-shadow:0 2px 0 #b97a00}
+.updGo::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);animation:updShine 2.8s ease-in-out infinite}
+.updGo[disabled]{opacity:.85}
+.updX{position:absolute;top:-10px;right:-5px;width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:#23212e;color:#bdbccc;
+  font:600 13px system-ui,sans-serif;display:grid;place-items:center;cursor:pointer;padding:0}
+@keyframes updIn{from{transform:translate(-50%,140%);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+@keyframes updOut{to{transform:translate(-50%,140%);opacity:0}}
+@keyframes updRing{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+@keyframes updSpin{0%,55%{transform:rotate(0)}85%,100%{transform:rotate(360deg)}}
+@keyframes updShine{0%,55%{left:-60%}100%{left:130%}}
+@media (prefers-reduced-motion:reduce){.updBar,.updBar *,.updBar *::after{animation:none!important}}`;
+  document.head.append(css);
+  const hide=()=>{if(!bar)return;const b=bar;bar=null;b.classList.add('out');setTimeout(()=>b.remove(),300)};
   const show=()=>{
     if(!found)return;
-    if(!quiet()){if(bar){bar.remove();bar=null}return}
+    if(!quiet()||Date.now()<later){hide();return}
     if(bar)return;
-    bar=document.createElement('div');
-    bar.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:99999;background:#1d2233;color:#fff;border:1px solid #ffd166;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;font:600 14px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:92vw';
-    const t=document.createElement('span');t.textContent="C'è un aggiornamento del gioco";
-    const b=document.createElement('button');b.textContent='Aggiorna';
-    b.style.cssText='background:#ffd166;color:#1d2233;border:0;border-radius:10px;padding:8px 14px;font:700 14px system-ui,sans-serif;cursor:pointer';
-    b.onclick=()=>{b.disabled=true;b.textContent='Carico…';const go=()=>location.replace(location.pathname+'?v='+Date.now()+location.hash);
-      try{fetch(location.pathname,{cache:'reload'}).then(go,go)}catch(e){go()}};
-    bar.append(t,b);document.body.append(bar);
+    bar=document.createElement('div');bar.className='updBar';bar.setAttribute('role','alert');
+    bar.innerHTML='<span class="updIc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></span>'
+      +'<span class="updTx"><b>Nuova versione!</b><span>Ci sono novità nel gioco</span></span>'
+      +'<button type="button" class="updGo">Aggiorna</button><button type="button" class="updX" aria-label="Più tardi">✕</button>';
+    const go=bar.querySelector('.updGo');
+    go.onclick=()=>{go.disabled=true;go.textContent='Carico…';const nav=()=>location.replace(location.pathname+'?v='+Date.now()+location.hash);
+      try{fetch(location.pathname,{cache:'reload'}).then(nav,nav)}catch(e){nav()}};
+    bar.querySelector('.updX').onclick=()=>{later=Date.now()+3*60*1000;hide()};
+    document.body.append(bar);
+    try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
   };
+  const viaIndex=()=>fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(x=>{
+    lastIdx=Date.now();const m=/const BUILD='([^']+)'/.exec(x);return m?m[1]:''});
   const check=()=>{
-    if(found||document.hidden)return;
-    fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(x=>{
-      const m=/const BUILD='([^']+)'/.exec(x);if(m&&m[1]!==BUILD){found=true;show()}
-    }).catch(()=>{});
+    if(found||busy||document.hidden)return;busy=true;
+    const p=stale?(Date.now()-lastIdx>5*60*1000?viaIndex():Promise.resolve('')):
+      fetch(new URL('version.txt?chk='+Date.now(),location.href),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{
+        v=v.trim();if(!v||v===BUILD)return v;
+        /* version.txt dice che c'e' altro: conferma sulla pagina vera */
+        return viaIndex().then(b=>{if(b===BUILD)stale=true;return b})});
+    p.then(v=>{if(v&&v!==BUILD){found=true;show()}}).catch(()=>{}).finally(()=>{busy=false});
   };
-  setTimeout(check,4000);setInterval(check,5*60*1000);setInterval(show,3000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
-  window.__upd={check,get found(){return found}};
+  setTimeout(check,1500);setInterval(check,20*1000);setInterval(show,1500);
+  const now=()=>{if(!document.hidden)check()};
+  document.addEventListener('visibilitychange',now);addEventListener('focus',now);addEventListener('online',now);addEventListener('pageshow',now);
+  window.__upd={check,show,get found(){return found},set found(v){found=v;show()}};
 })();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 setTimeout(()=>{if(window.fetch){preload();if(!role)render()}},300);
