@@ -2,7 +2,11 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}</style>
+<script>/* niente zoom: né con due dita né col doppio tocco (anche su iPhone, che ignora user-scalable) */
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});</script>
 <meta name="theme-color" content="#0a0a12">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
@@ -3325,6 +3329,7 @@ function renderHome(){
   $('bCreate').onclick=()=>{if(nm())createRoom()};
   $('bJoin').onclick=()=>{if(!nm())return;const c=$('cd').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==5){toast('Il codice ha 5 caratteri');return}joinRoom(c)};
   $('cd').onkeydown=e=>{if(e.key==='Enter')$('bJoin').click()};
+  $('nm').onkeydown=e=>{if(e.key==='Enter'&&pendingCode)$('bJoin').click()};
   if(saved)$('bResume').onclick=()=>{if(nm())createRoom(saved)};
   if(pendingCode){if(!$('nm').value)$('nm').focus();else $('bJoin').focus()}
   bindGames();
@@ -5483,7 +5488,9 @@ async function shareLink(kind,obj,title,fileBase){
 async function handleHash(){
   const m=/^#([srj])=(.+)$/.exec(location.hash);if(!m)return;
   history.replaceState(null,'',location.pathname+location.search);
-  if(m[1]==='j'){if(role)return;pendingCode=m[2].toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);render();toast(me.name?'Tocca Entra per giocare':'Scrivi il tuo nome e tocca Entra');return}
+  if(m[1]==='j'){if(role)return;pendingCode=m[2].toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
+    if(pendingCode.length===5&&me.name){const c=pendingCode;pendingCode='';toast('Entro nella stanza '+c+'…');joinRoom(c);return} // link d'invito: si entra subito
+    render();toast('Scrivi il tuo nome e tocca Entra');setTimeout(()=>$('nm')?.focus(),50);return}
   let o;try{o=await unpackLink(m[2])}catch{toast('Questo link non si apre: forse è stato tagliato');return}
   if(m[1]==='s'&&o&&o.cfg){const n=importPreset(o,true);toast(role==='host'&&st?.phase==='lobby'?'Impostazioni «'+n+'» applicate':'Impostazioni «'+n+'» pronte: crea una stanza per usarle');render();return}
   if(m[1]==='r'&&okGame(o)){storeGame(o);openReplay(o);return}
@@ -5656,7 +5663,7 @@ const QC=(()=>{
 window.__asta={QC,bioClean,toIt,BIOX,get st(){return st},end,judgePrompt,doAct,spin,broadcast,dbPool,lvAt,dbLoadImgs,imgsOf,storeGame,gamesIdx,downloadGame,loadGame,dbImg,DB,simScore};
 render();
 handleHash();
-const BUILD='2026-12-09d';
+const BUILD='2026-12-09e';
 /* Tocchi sicuri: se un tasto si e' appena spostato (lo schermo si e' aggiornato e ha spinto giu' o su i tasti)
    oppure sotto il dito e' cambiato tasto tra quando lo appoggi e quando lo alzi, quel tocco non conta:
    cosi' non si preme per sbaglio il tasto che e' scivolato al posto di quello voluto. */
