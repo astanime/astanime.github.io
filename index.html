@@ -226,7 +226,7 @@ details.sec[open] summary b::before{transform:rotate(45deg) translate(-2px,-2px)
 @keyframes swap{from{transform:scale(.55) rotate(-25deg);opacity:0}}
 .ptr{position:absolute;left:50%;top:-12px;width:50px!important;height:64px!important;margin-left:-25px;z-index:3;transform-origin:50% 22%;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
 .ptr.tick{animation:tk .12s ease-out}
-@keyframes tk{40%{transform:rotate(-22deg)}}
+@keyframes tk{40%{transform:rotate(-22deg)}}.ptr.tick.rev{animation-name:tkR}@keyframes tkR{40%{transform:rotate(22deg)}}
 .bulb{fill:#fff3c4}
 .wheelBox.go .bulb{animation:bl .3s steps(1) infinite}
 .wheelBox.go .bulb:nth-child(even){animation-delay:.15s}
@@ -1049,7 +1049,7 @@ function botTick(){
       const m=botVal(p),price=st.cur.price,pk=price+'|'+(st.cur.turn||'');
       if(m.pr!==pk){m.pr=pk;m.at=Math.max(m.at,now+700+Math.random()*1500)}
       if(now<m.at||!turnOn()&&!canOpen(p))continue;
-      const mx=Math.min(m.val,maxBid(p));
+      const mx=Math.min(m.val+btyOf(p.id),maxBid(p));
       if(price===0&&p.id===st.cur.by&&p.skips>0&&canSkip(p)&&m.val<=Math.max(1,p.budget/Math.max(1,st.cfg.size-p.team.length)*.3)&&Math.random()<.7){useSkip(p.id);return}
       if(price<mx){const gap=mx-price,stp=Math.max(1,Math.round(gap*(.15+.3*Math.random())));m.at=now+800+Math.random()*1500;bid(p.id,Math.min(mx,price+stp));return}
       if(price===0){if(p.id===st.cur.by&&maxBid(p)>=1){bid(p.id,1);return}continue}
@@ -1128,9 +1128,9 @@ Woop Slap;0;1
 Higuma;0;9
 Lord of the Coast|Signore della Costa;0;20
 Alvida;0;13 22:17
-Koby|Coby;0;3 14:16 21:24 23:52 25:55 30:64;p
+Koby|Coby;0;3 14:16 21:24 28:55 30:64;p
 Morgan;0;15
-Helmeppo;0;6 14:13 23:30 30:36;p
+Helmeppo;0;6 14:13 28:30 30:36;p
 Rika;0;0
 Ririka;0;0
 Roronoa Zoro;0;23 2:24 4:29 8:34 10:44 12:49 14:56 15:60 17:62 23:77 25:84 27:86 29:93;p
@@ -1160,7 +1160,7 @@ Carne;3;9
 Don Krieg;3;26
 Gin;3;25
 Pearl;3;18
-Fullbody;3;10 23:18
+Fullbody;3;10 28:18
 Dracule Mihawk|Mihawk;3;94;s3
 Johnny;3;8
 Yosaku;3;8
@@ -1173,8 +1173,8 @@ Bell-mère;4;12
 Genzo;4;7
 Nezumi;4;6
 Momoo;4;14
-Smoker;5;43 23:62 24:64;p
-Tashigi;5;18 10:21 23:44;p
+Smoker;5;43 24:64;p
+Tashigi;5;18 10:21 24:44;p
 Monkey D. Dragon|Dragon;5;96;s99
 Ipponmatsu|Ipponmatsu (venditore di spade);5;2
 Crocus;6;33;s6
@@ -1208,7 +1208,7 @@ Chaka;10;31
 Nefertari Cobra;10;1
 Kohza;10;8
 Toto;10;0
-Hina;10;42 23:55
+Hina;10;42 28:55
 Terracotta;10;3
 Marshall D. Teach|Barbanera;11;60 21:88 22:93 29:95;s16
 Bellamy;11;30 25:40;p
@@ -1221,7 +1221,7 @@ Van Augur;11;50 25:63;s21
 Laffitte;11;50 25:62;s21
 Doc Q;11;42;s21
 Edward Newgate|Barbabianca;11;98;s21
-Donquixote Doflamingo|Doflamingo;11;80 23:84;s21
+Donquixote Doflamingo|Doflamingo;11;80 24:84;s21
 Sengoku;11;92;s21
 Enel;12;55
 Gan Fall;12;34
@@ -1274,8 +1274,8 @@ Jaguar D. Saul|Saul;15;60;s15
 Clover;15;2
 Nico Olvia;15;3
 Marco;16;87 29:88;s21
-Gecko Moria|Moria;17;62 23:63
-Perona;17;34 23:40;p
+Gecko Moria|Moria;17;62 28:63
+Perona;17;34 28:40;p
 Absalom;17;38
 Hogback;17;10
 Victoria Cindry|Cindry;17;26
@@ -1287,15 +1287,15 @@ Brook;17;45 23:59 27:61 29:66;p
 Bartholomew Kuma|Kuma;17;74
 Silvers Rayleigh|Rayleigh;18;92;s18
 Shakuyaku|Shakky;18;55;s99
-Trafalgar D. Water Law|Law;18;62 23:77 25:79 29:86;p
-Eustass Kid|Kid;18;61 23:75 29:86;p
-Killer;18;56 23:68 29:74;p
-Basil Hawkins|Hawkins;18;57 23:68 29:69;p
-Scratchmen Apoo|Apoo;18;55 23:66 29:67;p
-X Drake|Drake;18;58 23:68 29:70;p
-Capone Bege|Bege;18;56 23:67 27:69;p
-Jewelry Bonney|Bonney;18;54 23:64 30:72;p
-Urouge;18;56 23:68;p
+Trafalgar D. Water Law|Law;18;62 24:77 25:79 29:86;p
+Eustass Kid|Kid;18;61 25:75 29:86;p
+Killer;18;56 25:68 29:74;p
+Basil Hawkins|Hawkins;18;57 25:68 29:69;p
+Scratchmen Apoo|Apoo;18;55 25:66 29:67;p
+X Drake|Drake;18;58 29:70;p
+Capone Bege|Bege;18;56 27:69;p
+Jewelry Bonney|Bonney;18;54 28:64 30:72;p
+Urouge;18;56 29:68;p
 Borsalino|Kizaru;18;93
 Sentomaru;18;58
 Duval;18;14
@@ -1980,7 +1980,7 @@ Historia Reiss|Historia;1;14
 Ymir;1;20 3:56
 Marco Bott|Marco;1;20
 Hannes;0;20
-Grisha Yeager|Grisha;0;6 6:70
+Grisha Yeager|Grisha;0;6 5:70
 Carla Yeager|Carla;0;0
 Keith Shadis|Shadis;1;26
 Dot Pixis|Pixis;1;20;s99
@@ -2691,10 +2691,12 @@ function pass(pid){
   if(!checkClose()){if(turnOn())setTurn(pid);broadcast()}
 }
 /* taglia: crediti messi da chi vuole che il personaggio vada a un altro. Li riceve chi lo vince; tornano indietro se lo vince chi li ha messi o se nessuno lo prende */
-const btyOf=()=>Object.entries(st.cur?.bty||{}).reduce((a,[,v])=>a+v,0);
+const btyOf=(ex)=>Object.entries(st.cur?.bty||{}).reduce((a,[id,v])=>id===ex?a:a+v,0);
+// quanto si può mettere di incentivo: l'incentivo non riempie un posto, quindi va tenuto 1 credito per OGNI posto libero; chi è in testa non può metterlo
+const btyMax=p=>!p||st.cur?.leader===p.id?0:Math.max(0,p.budget-(st.cfg.reserve===false?0:Math.max(0,st.cfg.size-p.team.length)));
 function addBounty(pid,v){
   const p=P(pid);if(!st.cfg.bounty||st.phase!=='bid'||!p||st.cur.gift||!Number.isFinite(v))return;
-  v=Math.floor(v);if(v<1||v>maxBid(p))return;
+  v=Math.floor(v);if(v<1||v>btyMax(p))return;
   p.budget-=v;(st.cur.bty||(st.cur.bty={}))[pid]=(st.cur.bty[pid]||0)+v;
   logA('bty',{p:pid,v,c:st.cur.c.n});broadcast();
 }
@@ -2706,9 +2708,9 @@ function settleBounty(w){
 function bountyHTML(){
   if(!st.cfg.bounty||st.cur.gift)return '';
   const b=Object.entries(st.cur.bty||{}),p=P(myPid()),tot=btyOf();
-  const mx=p?maxBid(p):0;
+  const mx=btyMax(p),lead=p&&st.cur.leader===p.id;
   return `<div class="bty"><div class="btyH"><b>🎁 Incentivo${tot?`: <span class="money">${tot}</span>`:''}</b><small>${tot?b.map(([id,v])=>`${esc(P(id)?.name||'?')} ${v}`).join(' · ')+' · va a chi lo vince (non a chi l\'ha messa)':'paga perché lo prenda un altro: i crediti vanno a chi lo vince insieme al personaggio'}</small></div>
-    ${p?`<div class="row">${[1,5,10].map(x=>`<button type="button" class="ghost btyB" data-v="${x}"${x>mx?' disabled':''}>+${x}</button>`).join('')}</div>`:''}</div>`;
+    ${p?(lead?'<small class="muted">Sei in testa: l’incentivo serve a farlo prendere a un altro</small>':`<div class="row">${[1,5,10].map(x=>`<button type="button" class="ghost btyB" data-v="${x}"${x>mx?' disabled':''}>+${x}</button>`).join('')}</div>`):''}</div>`;
 }
 function canSkip(p){
   const k=st.cfg.skips;if(!k.on||st.phase!=='bid'||!p)return false;
@@ -3203,7 +3205,7 @@ function animWheel(w,start,onEnd){
     const a=a0+(target-a0)*ease(p);
     setRot(a,true);
     const under=segAt(S,mod360(360-mod360(a)));
-    if(under!==lastSeg){const now=performance.now();if(lastSeg>=0&&p<1&&now-lastTick>45){lastTick=now;const pt=$('ptr');if(pt){pt.classList.remove('tick');void pt.getBoundingClientRect();pt.classList.add('tick')}tickSnd()}lastSeg=under;showLens(items[under])}
+    if(under!==lastSeg){const now=performance.now();if(lastSeg>=0&&p<1&&now-lastTick>45){lastTick=now;const pt=$('ptr');if(pt){pt.classList.remove('tick');pt.classList.toggle('rev',target<a0);void pt.getBoundingClientRect();pt.classList.add('tick')}tickSnd()}lastSeg=under;showLens(items[under])} // la lancetta scatta dal lato opposto quando la ruota gira al contrario
     if(p<1){wheelRaf=requestAnimationFrame(frame);return}
     winIdx=w.idx;drawWheel(a);
     onEnd();
@@ -5760,7 +5762,7 @@ const QC=(()=>{
       document.addEventListener('pointerdown',e=>{if(open&&!e.target.closest('.qcP,.qcB')){open=false;draw()}},true);
     }
   };
-  const bottom=()=>{const d=document.getElementById('drw');return d&&!d.classList.contains('open')?Math.round(innerHeight-d.getBoundingClientRect().top)+12:18};
+  const bottom=()=>{const d=document.getElementById('drw');if(!d||d.classList.contains('open'))return 18;const r=d.getBoundingClientRect();return r.left<=1&&r.top>innerHeight*.3?Math.round(innerHeight-r.top)+12:18}; // su PC le squadre sono un pannello laterale alto tutto lo schermo: lì il pulsante resta in basso
   function draw(){
     const on=live();if(!on&&!b)return;ui();
     if(!on){b.hidden=true;open=false}else b.hidden=false;
@@ -5813,7 +5815,7 @@ const QC=(()=>{
 window.__asta={QC,bioClean,toIt,BIOX,get st(){return st},end,judgePrompt,doAct,spin,broadcast,dbPool,lvAt,dbLoadImgs,imgsOf,storeGame,gamesIdx,downloadGame,loadGame,dbImg,DB,simScore};
 render();
 handleHash();
-const BUILD='2026-12-09h';
+const BUILD='2026-12-09j';
 /* Tocchi sicuri: se un tasto si e' appena spostato (lo schermo si e' aggiornato e ha spinto giu' o su i tasti)
    oppure sotto il dito e' cambiato tasto tra quando lo appoggi e quando lo alzi, quel tocco non conta:
    cosi' non si preme per sbaglio il tasto che e' scivolato al posto di quello voluto. */
