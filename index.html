@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<style>html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}</style>
+<style>html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}.tyRow{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}.tyB{font-style:normal;font-size:11px;font-weight:700;color:#fff;padding:2px 8px;border-radius:999px;text-shadow:0 1px 1px rgba(0,0,0,.35);white-space:nowrap}
+.tyCt{margin-top:5px;font-size:11.5px;color:rgba(255,255,255,.8);display:flex;flex-wrap:wrap;align-items:center;gap:3px}.tyCt>span{font-weight:700;margin-right:3px}.tyB.tyS{font-size:10px;padding:1px 6px}.slot[data-cid]{cursor:pointer}.optB{margin-top:12px;padding:12px;border:1px solid var(--line2);border-radius:16px;background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:10px}.optB>b{font-size:14px}.optB .chips{margin:0}.optB small{font-size:12px}.ppL{font-size:12px;font-weight:700;color:var(--soft);margin-bottom:-4px}.ppL small{font-weight:400}.ppMore{width:auto;padding:6px 10px;font-size:13px;border-radius:999px}.slot .slP{color:var(--gold,#f5c84b);font-weight:700;font-size:10.5px;margin-top:-2px}.pkS{display:flex;gap:14px;align-items:flex-start}.pkS img,.pkS em{width:96px;aspect-ratio:3/4;object-fit:cover;object-position:top;border-radius:12px;background:#26263a;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:28px;color:#666}.pkI{min-width:0;display:flex;flex-direction:column;gap:4px}.pkI small{color:var(--gold,#f5c84b);font-weight:700}.pkI p{margin:0;font-size:13px}.card .nm .tyCt b{display:inline;font-family:inherit;font-size:12px;font-weight:700;line-height:1.3;text-shadow:none}.tyCt .up{color:#7ee08a}.tyCt .dn{color:#ff8a80}
+</style>
 <script>/* niente zoom: né con due dita né col doppio tocco (anche su iPhone, che ignora user-scalable) */
 document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});</script>
@@ -520,7 +522,7 @@ body.rp header .pill{display:none}
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const okImg=u=>typeof u==='string'&&/^https:\/\/(cdn\.myanimelist\.net|s\d\.anilist\.co|static\.wikia\.nocookie\.net|vignette\.wikia\.nocookie\.net|commons\.wikimedia\.org|upload\.wikimedia\.org|thumb\.wikimedia\.org|media\.kitsu\.(?:io|app))\//.test(u)?u:'';
+const okImg=u=>typeof u==='string'&&/^https:\/\/(cdn\.myanimelist\.net|s\d\.anilist\.co|static\.wikia\.nocookie\.net|vignette\.wikia\.nocookie\.net|commons\.wikimedia\.org|upload\.wikimedia\.org|thumb\.wikimedia\.org|media\.kitsu\.(?:io|app)|raw\.githubusercontent\.com\/PokeAPI)\//.test(u)?u:'';
 const BROKERS=window.ASTA_BROKERS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const TOPIC='astaanime/v2/';
 const JIKAN='https://api.jikan.moe/v4';
@@ -578,8 +580,8 @@ async function jget(path){
 const fixName=n=>{n=String(n||'');const i=n.indexOf(', ');return i>0?n.slice(i+2)+' '+n.slice(0,i):n};
 /* personaggi: AniList (una richiesta per tutti gli anime), MyAnimeList come riserva, salvati sul telefono per sempre */
 const AL='https://graphql.anilist.co';
-const cKey=a=>'asta-ch-'+a.id;
-function cached(a){try{const c=JSON.parse(localStorage.getItem(cKey(a))||'null');if(a.id<0&&c&&c.v!==2)return null;return c&&Array.isArray(c.list)&&c.list.length?c.list:null}catch{return null}}
+const cKey=a=>'asta-ch-'+a.id+(a.wd?'-'+hashS(JSON.stringify(pplW(a.wd))):'');
+function cached(a){if(isPk(a.id))return null;try{const c=JSON.parse(localStorage.getItem(cKey(a))||'null');if(a.id<0&&c&&c.v!==2)return null;return c&&Array.isArray(c.list)&&c.list.length?c.list:null}catch{return null}}
 function keep(a,list){try{localStorage.setItem(cKey(a),JSON.stringify({at:Date.now(),v:2,list}))}catch{}}
 let alDownT=0; // AniList spento: per qualche minuto non riprovo nemmeno, così ricerca e caricamento passano subito alle riserve
 async function alQuery(query,variables){
@@ -614,13 +616,16 @@ const wdOkName=n=>n&&!/^Q\d+$/.test(n);
 const WD_JOBS=[['Q177220','Cantanti',['cant','singer','songwriter']],['Q2252262','Rapper',['rapper']],['Q639669','Musicisti',['music','cant','chitarr','compos','singer','guitar','band']],['Q33999','Attori',['attor','attric','actor','actress']],['Q937857','Calciatori',['calciat','football','soccer']],['Q3665646','Cestisti',['cestist','pallacanestro','basketball']],['Q10833314','Tennisti',['tennis']],['Q10349745','Piloti',['pilot','driver']],['Q17125263','Youtuber',['youtube']],['Q245068','Comici',['comic','comedian']],['Q4610556','Modelli',['modell','model']],['Q2526255','Registi',['regist','director','filmmaker']],['Q36180','Scrittori',['scritt','writer','novelist','author','poet']],['Q82955','Politici',['politic','president','ministr']]];
 const WD_CTRY=[['Q38','Italia'],['Q30','Stati Uniti'],['Q145','Regno Unito'],['Q142','Francia'],['Q183','Germania'],['Q29','Spagna'],['Q17','Giappone'],['Q884','Corea del Sud'],['Q155','Brasile'],['Q414','Argentina'],['Q16','Canada'],['Q408','Australia'],['Q159','Russia'],['Q148','Cina'],['Q668','India'],['Q96','Messico'],['Q45','Portogallo'],['Q55','Paesi Bassi'],['Q34','Svezia'],['Q27','Irlanda'],['Q739','Colombia'],['Q1183','Porto Rico'],['Q1033','Nigeria'],['Q31','Belgio'],['Q39','Svizzera'],['Q40','Austria'],['Q36','Polonia'],['Q41','Grecia'],['Q43','Turchia'],['Q79','Egitto'],['Q20','Norvegia'],['Q35','Danimarca'],['Q766','Giamaica'],['Q241','Cuba']];
 const WD_PER=[['all','Di tutti i tempi'],['alive','Solo chi è ancora vivo'],['young','Giovani (nati dal 1990)'],['mid','Nati tra il 1960 e il 1989'],['old','Del passato (nati prima del 1960)']];
+const qL=v=>(Array.isArray(v)?v:v?[v]:[]).map(String).filter(x=>/^Q\d+$/.test(x)).slice(0,10);
+// impostazioni delle persone famose: più mestieri (o), più nazioni (c, vuoto = tutto il mondo), periodo, sesso, quanti
+const pplW=w=>({o:qL(w.o),c:qL(w.c),p:WD_PER.some(x=>x[0]===w.p)?w.p:'all',s:['m','f'].includes(w.s)?w.s:'',k:clampN(w.k,10,80,30)});
 async function wdPeople(a){
-  const w=a.wd||{},Q=/^Q\d+$/.test(w.o||'')?w.o:wdQ(a.id),cn=/^Q\d+$/.test(w.c||'')?w.c:'',per=w.p||'all',k=clampN(w.k,10,80,30);
-  const job=WD_JOBS.find(x=>x[0]===Q),stems=job?job[2]:[String(a.n).split(':').pop().trim().toLowerCase().slice(0,5)].filter(x=>x.length>=4);
+  const w=pplW(a.wd||{}),Qs=w.o.length?w.o:[wdQ(a.id)],cns=w.c,per=w.p,k=w.k,sx={m:'Q6581097',f:'Q6581072'}[w.s];
+  const jobs=Qs.map(q=>WD_JOBS.find(x=>x[0]===q)).filter(Boolean),stems=jobs.length?jobs.flatMap(j=>j[2]):[String(a.n).split(':').pop().trim().toLowerCase().slice(0,5)].filter(x=>x.length>=4);
   // 1) i più «collegati» con quel mestiere (ricerca veloce); 2) nome, foto, anni e fama di ognuno
-  const ids=[],pages=per==='all'||per==='alive'?3:6;
+  const ids=[],pages=(per==='all'||per==='alive'?3:6)+(Qs.length>1||cns.length>1?2:0);
   for(let i=0;i<pages;i++){
-    let l=[];try{const r=await fetch(WDA+'?'+new URLSearchParams({action:'query',list:'search',srsearch:`haswbstatement:P106=${Q} haswbstatement:P31=Q5`+(cn?` haswbstatement:P27=${cn}`:''),srlimit:'50',sroffset:String(i*50),srsort:'incoming_links_desc',srprop:'',format:'json',origin:'*'}));if(r.ok)l=((await r.json()).query?.search||[]).map(x=>x.title)}catch{}
+    let l=[];try{const r=await fetch(WDA+'?'+new URLSearchParams({action:'query',list:'search',srsearch:`haswbstatement:P106=${Qs.join('|P106=')} haswbstatement:P31=Q5`+(cns.length?` haswbstatement:P27=${cns.join('|P27=')}`:'')+(sx?` haswbstatement:P21=${sx}`:''),srlimit:'50',sroffset:String(i*50),srsort:'incoming_links_desc',srprop:'',format:'json',origin:'*'}));if(r.ok)l=((await r.json()).query?.search||[]).map(x=>x.title)}catch{}
     ids.push(...l.filter(x=>/^Q\d+$/.test(x)));if(l.length<50)break;await sleep(300);
   }
   const all=[];
@@ -646,7 +651,90 @@ async function wikiCharImgs(titles){
   }
   return out;
 }
+/* videogiochi: i personaggi giocabili dalla wiki Fandom del gioco (Wikidata dice qual è: P4073) */
+const GAME_T=new Set(['Q7889','Q7058673','Q865493','Q1755420','Q16070115','Q2018526','Q112144412']);
+const GAME_CATS=['Playable characters','Playable Characters','Playable fighters','Fighters','Champions','Agents','Legends','Operators','Survivors','Killers','Heroes','Playable heroes','Characters'];
+async function fdApi(wiki,p){const r=await fetch(`https://${wiki}.fandom.com/api.php?`+new URLSearchParams({...p,format:'json',origin:'*'}));if(!r.ok)throw new Error(r.status);return r.json()}
+async function fromGame(a){
+  const Q=wdQ(a.id);let ent;
+  try{const r=await fetch(WDA+'?'+new URLSearchParams({action:'wbgetentities',ids:Q,props:'claims|labels',languages:'en',format:'json',origin:'*'}));ent=(await r.json()).entities?.[Q]}catch{return null}
+  const cl=ent?.claims||{},types=(cl.P31||[]).map(x=>x.mainsnak?.datavalue?.value?.id);
+  const fw=c=>c?.P4073?.[0]?.mainsnak?.datavalue?.value;
+  if(!types.some(t=>GAME_T.has(t))&&!(fw(cl)&&cl.P400))return null; // non è un videogioco
+  // la wiki del gioco: quella che dice Wikidata, poi quella della serie, poi nomi probabili (supersmashbros, apexlegends…)
+  const wikis=[];const add=w=>{w=String(w||'').replace(/^.*?\/\/|\.fandom\.com.*$/g,'').toLowerCase();if(w&&!wikis.includes(w))wikis.push(w)};
+  add(fw(cl));
+  const ser=cl.P179?.[0]?.mainsnak?.datavalue?.value?.id;
+  if(ser)try{const r=await fetch(WDA+'?'+new URLSearchParams({action:'wbgetentities',ids:ser,props:'claims',format:'json',origin:'*'}));add(fw((await r.json()).entities?.[ser]?.claims))}catch{}
+  const lab=String(ent.labels?.en?.value||a.n),cmp=x=>x.toLowerCase().replace(/[^a-z0-9]/g,'');
+  add(cmp(lab));add(cmp(lab.split(/[:\-–]/)[0]));const ws=lab.replace(/[.:]/g,'').split(/\s+/);if(ws.length>2)add(cmp(ws.slice(0,-1).join('')));if(ws.length>1)add(cmp(ws[0]));
+  for(const wiki of wikis.slice(0,5)){
+  for(const cat of GAME_CATS){
+    let pages=[];
+    try{let cont={};for(let i=0;i<4;i++){const d=await fdApi(wiki,{action:'query',generator:'categorymembers',gcmtitle:'Category:'+cat,gcmlimit:'50',gcmtype:'page',prop:'pageimages|info',piprop:'thumbnail',pithumbsize:'400',...cont});
+      pages.push(...Object.values(d.query?.pages||{}));if(!d.continue)break;cont=d.continue}}catch{break} // wiki che non esiste: si passa alla prossima
+    pages=pages.filter(p=>p.title!==cat&&p.title!==cat.replace(/s$/,'')&&!/[\/:]/.test(p.title)&&!/^(list|category|gallery|template)\b/i.test(p.title));
+    if(pages.length<6)continue;
+    const max=cat==='Characters'?40:90;
+    const out=pages.filter(p=>okImg(p.thumbnail?.source)).sort((x,y)=>cat==='Characters'?(y.length||0)-(x.length||0):x.title.localeCompare(y.title)).slice(0,max)
+      .map(p=>({id:'fd'+wiki+'_'+p.pageid,n:p.title.replace(/\s*\([^)]*\)\s*$/,'').slice(0,40),a:a.n,img:p.thumbnail.source.replace(/scale-to-width-down\/\d+/,'scale-to-width-down/400'),gm:1})).filter((x,i,l)=>l.findIndex(y=>y.n.toLowerCase()===x.n.toLowerCase())===i); // stesso personaggio in più giochi: una volta sola
+    if(out.length>=4)return out;
+  }
+  }
+  return null;
+}
+/* Pokémon: tutti, o per generazione. Dati in pokemon.json (dal progetto PokeAPI): nome italiano, generazione, tipi,
+   statistiche base. Potenza = somma delle statistiche base (175 = Magikarp … 720 = Arceus) portata su 1-99.
+   Numeri: -400000000 = tutte le generazioni, -400000000-g = generazione g. */
+const isPk=id=>id<=-4e8&&id>-5e8,pkGen=id=>Math.round(-id-4e8);
+const PK_REG=['Tutte le generazioni','Kanto','Johto','Hoenn','Sinnoh','Unima','Kalos','Alola','Galar','Paldea'],PK_ICON=[25,6,249,384,483,643,658,791,888,1007];
+const pkArt=id=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+let PKD=null;
+async function pkData(){if(!PKD){const r=await fetch('pokemon.json?v=1');if(!r.ok)throw new Error(r.status);PKD=await r.json()}return PKD}
+async function fromPokemon(a){
+  const d=await pkData(),g=pkGen(a.id),gs=Array.isArray(a.gens)&&a.gens.length?a.gens:g?[g]:[];
+  const l=d.p.filter(x=>!gs.length||gs.includes(x[2])).map(([id,n,gen,ty,bst])=>({id:'pk'+id,n,a:a.n,img:pkArt(id),ty,pg:Math.max(1,Math.min(99,Math.round(1+(bst-175)/(720-175)*98))),pk:1}));
+  return l.length?l:null;
+}
+function pkHits(q){
+  const z=normT(q).replace(/ /g,'');if(!(z.length>=4&&'pokemon'.startsWith(z)||z.includes('pokemon')||z.includes('pokmon')))return [];
+  covers[-4e8]=covers[-4e8]||pkArt(25);
+  return [{id:-4e8,n:'Pokémon',d:'1025 Pokémon · dopo averlo aggiunto scegli le generazioni',c:pkArt(25),pk:1}];
+}
+/* counter per tipo (tabella ufficiale dei tipi dei Pokémon): TY_E[attacco][difesa] = moltiplicatore se diverso da 1 */
+const TY_N={"1":"Normale","2":"Lotta","3":"Volante","4":"Veleno","5":"Terra","6":"Roccia","7":"Coleottero","8":"Spettro","9":"Acciaio","10":"Fuoco","11":"Acqua","12":"Erba","13":"Elettro","14":"Psico","15":"Ghiaccio","16":"Drago","17":"Buio","18":"Folletto"},TY_E={"1":{"6":0.5,"8":0.0,"9":0.5},"2":{"1":2.0,"3":0.5,"4":0.5,"6":2.0,"7":0.5,"8":0.0,"9":2.0,"14":0.5,"15":2.0,"17":2.0,"18":0.5},"3":{"2":2.0,"6":0.5,"7":2.0,"9":0.5,"12":2.0,"13":0.5},"4":{"4":0.5,"5":0.5,"6":0.5,"8":0.5,"9":0.0,"12":2.0,"18":2.0},"5":{"3":0.0,"4":2.0,"6":2.0,"7":0.5,"9":2.0,"10":2.0,"12":0.5,"13":2.0},"6":{"2":0.5,"3":2.0,"5":0.5,"7":2.0,"9":0.5,"10":2.0,"15":2.0},"7":{"2":0.5,"3":0.5,"4":0.5,"8":0.5,"9":0.5,"10":0.5,"12":2.0,"14":2.0,"17":2.0,"18":0.5},"8":{"1":0.0,"8":2.0,"14":2.0,"17":0.5},"9":{"6":2.0,"9":0.5,"10":0.5,"11":0.5,"13":0.5,"15":2.0,"18":2.0},"10":{"6":0.5,"7":2.0,"9":2.0,"10":0.5,"11":0.5,"12":2.0,"15":2.0,"16":0.5},"11":{"5":2.0,"6":2.0,"10":2.0,"11":0.5,"12":0.5,"16":0.5},"12":{"3":0.5,"4":0.5,"5":2.0,"6":2.0,"7":0.5,"9":0.5,"10":0.5,"11":2.0,"12":0.5,"16":0.5},"13":{"3":2.0,"5":0.0,"11":2.0,"12":0.5,"13":0.5,"16":0.5},"14":{"2":2.0,"4":2.0,"9":0.5,"14":0.5,"17":0.0},"15":{"3":2.0,"5":2.0,"9":0.5,"10":0.5,"11":0.5,"12":2.0,"15":0.5,"16":2.0},"16":{"9":0.5,"16":2.0,"18":0.0},"17":{"2":0.5,"8":2.0,"14":2.0,"17":0.5,"18":0.5},"18":{"2":2.0,"4":0.5,"9":0.5,"10":0.5,"16":2.0,"17":2.0}};
+const TY_C={1:'#9fa19f',2:'#ff8000',3:'#81b9ef',4:'#9141cb',5:'#915121',6:'#afa981',7:'#91a119',8:'#704170',9:'#60a1b8',10:'#e62829',11:'#2980ef',12:'#3fa129',13:'#d8b400',14:'#ef4179',15:'#3dcef3',16:'#5060e1',17:'#624d4e',18:'#ef70ef'};
+const tyMult=(atk,def)=>def.reduce((m,t)=>m*(TY_E[atk]?.[t]??1),1);
+const bestAtk=(a,b)=>Math.max(...a.map(t=>tyMult(t,b)));
+// quanto vale un personaggio contro una squadra: più forte contro chi batte per tipo, più debole contro chi lo batte
+function ctrF(c,opp){
+  if(!st.cfg.ctr||!c.ty)return 1;const o=opp.filter(x=>x&&x.ty);if(!o.length)return 1;
+  let s=0;for(const x of o){const r=Math.max(.25,Math.min(4,Math.max(.25,bestAtk(c.ty,x.ty))/Math.max(.25,bestAtk(x.ty,c.ty))));s+=Math.log2(r)}
+  return Math.pow(2,.6*s/o.length);
+}
+const tyStr=c=>c.ty?c.ty.map(t=>TY_N[t]).join('/'):'';
+function tyHTML(c){
+  if(!c.ty)return '';
+  const b=(t,k)=>`<i class="tyB${k?' '+k:''}" style="background:${TY_C[t]}">${TY_N[t]}</i>`;
+  let ct='';
+  if(st.cfg.ctr&&st.cfg.ctrShow){ // tipi che colpisce bene (forte contro) e tipi che lo colpiscono bene (debole contro)
+    const all=Object.keys(TY_N).map(Number),up=all.filter(t=>bestAtk(c.ty,[t])>1),dn=all.filter(t=>tyMult(t,c.ty)>1);
+    if(up.length)ct+=`<div class="tyCt"><span class="up">Forte contro</span>${up.map(t=>b(t,'tyS')).join('')}</div>`;
+    if(dn.length)ct+=`<div class="tyCt"><span class="dn">Debole contro</span>${dn.map(t=>b(t,'tyS')).join('')}</div>`;
+  }
+  return `<div class="tyRow">${c.ty.map(t=>b(t)).join('')}</div>${ct}`;
+}
+// scheda di un personaggio già preso (dai dettagli): potenza e counter se sono visibili nelle impostazioni
+function openPick(cid){
+  let c=null,own=null;for(const p of st.players)for(const x of p.team)if(x&&String(x.id)===cid){c=x;own=p}
+  if(!c)return;closeSheet();
+  const lab=c.ty?cLabel(c).replace(' · '+tyStr(c),''):cLabel(c);
+  const el=document.createElement('div');el.id='sheet';el.className='sheet who';
+  el.innerHTML=`<div class="sheetIn" role="dialog" aria-label="${esc(c.n)}"><div class="sheetH"><b>${esc(c.n)}</b><button type="button" class="ghost x" data-close>Chiudi</button></div><div class="pkS">${okImg(c.img)?`<img src="${esc(c.img)}" alt="">`:`<em>${esc(c.n.charAt(0))}</em>`}<div class="pkI"><small>${esc(lab)}</small>${own?`<p class="muted">Nella squadra di <b style="color:${pcol(own)}">${esc(own.name)}</b>${typeof c.price==='number'?' · pagato '+c.price:''}</p>`:''}${tyHTML(c)}</div></div></div>`;
+  document.body.append(el);el.onclick=e=>{if(e.target===el||e.target.closest('[data-close]'))closeSheet()};
+}
 async function fromWikidata(a){
+  if(!isPeople(a.id)){const g=await fromGame(a).catch(()=>null);if(g)return g}
   const Q=wdQ(a.id),agg=new Map(),max=isPeople(a.id)?clampN(a.wd?.k,10,80,30):30;
   if(isPeople(a.id)){
     for(const x of await wdPeople(a))if(!agg.has(x.k))agg.set(x.k,x);
@@ -670,7 +758,7 @@ async function fromWikidata(a){
   return out.length>=4?out:null;
 }
 /* ricerca: titoli e mestieri che contengono le parole scritte; tengo solo quello da cui so tirare fuori dei nomi */
-const WD_WORK=new Set(['Q11424','Q5398426','Q24856','Q196600','Q277759','Q1667921','Q7725634','Q47461344','Q581714','Q24862','Q229390','Q63952888','Q117467246','Q15416','Q1259759','Q559618','Q21191270','Q526877','Q202866','Q506240','Q7889','Q1004','Q14406742']);
+const WD_WORK=new Set(['Q7058673','Q865493','Q1755420','Q11424','Q5398426','Q24856','Q196600','Q277759','Q1667921','Q7725634','Q47461344','Q581714','Q24862','Q229390','Q63952888','Q117467246','Q15416','Q1259759','Q559618','Q21191270','Q526877','Q202866','Q506240','Q7889','Q1004','Q14406742']);
 const WD_JOB=new Set(['Q28640','Q12737077','Q66715801','Q88789639','Q4164871','Q63187345','Q15987302','Q829080']);
 /* copertina di film e serie: i manifesti non stanno su Wikidata (hanno il diritto d'autore), ma la pagina di Wikipedia
    in inglese ha quasi sempre la locandina come immagine principale */
@@ -682,15 +770,16 @@ function pplIcon(a){
   const n=String(a.n||'').toLowerCase(),j=WD_JOBS.find(([q,l,st])=>n.includes(l.toLowerCase())||st.some(x=>n.includes(x)));
   return j?JOB_ICO[j[0]]:'\u2B50';
 }
+const wdPic=e=>{for(const p of ['P18','P3383','P154']){const f=e?.claims?.[p]?.[0]?.mainsnak?.datavalue?.value;if(f)return wdImg('https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(f.replace(/ /g,'_')))}return ''};
 async function wdCovers(ids){
   ids=ids.filter(id=>isWd(id)&&!isPeople(id)&&!covers[id]);if(!ids.length)return false;
   let got=false;
   for(let i=0;i<ids.length;i+=40){
     const part=ids.slice(i,i+40),tOf={};let ent={};
     try{const r=await fetch(WDA+'?'+new URLSearchParams({action:'wbgetentities',ids:part.map(wdQ).join('|'),props:'sitelinks|claims',sitefilter:'enwiki',format:'json',origin:'*'}));if(r.ok)ent=(await r.json()).entities||{}}catch{}
-    for(const id of part){const e=ent[wdQ(id)];if(!e)continue;const t=e.sitelinks?.enwiki?.title;if(t)tOf[id]=t;else{const f=e.claims?.P18?.[0]?.mainsnak?.datavalue?.value;if(f){covers[id]=wdImg('https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(f.replace(/ /g,'_')));got=true}}}
+    for(const id of part){const e=ent[wdQ(id)];if(!e)continue;const t=e.sitelinks?.enwiki?.title;if(t)tOf[id]=t;else{const u=wdPic(e);if(u){covers[id]=u;got=true}}}
     const im=await wikiCharImgs(Object.values(tOf));
-    for(const id of part){const u=tOf[id]&&im[tOf[id]];if(u){covers[id]=u;got=true}else if(tOf[id]){const f=ent[wdQ(id)]?.claims?.P18?.[0]?.mainsnak?.datavalue?.value;if(f){covers[id]=wdImg('https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(f.replace(/ /g,'_')));got=true}}}
+    for(const id of part){const u=tOf[id]&&im[tOf[id]];if(u){covers[id]=u;got=true}else if(tOf[id]){const u2=wdPic(ent[wdQ(id)]);if(u2){covers[id]=u2;got=true}}}
   }
   if(got)saveCovers();
   return got;
@@ -707,7 +796,7 @@ async function wdSearch(q){
     if(!job&&!work)continue;
     const num=Number(h.id.slice(1)),id=-((job?2e9:1e9)+num),f=cl.P18?.[0]?.mainsnak?.datavalue?.value;
     const n=(h.label||'?').replace(/^./,x=>x.toUpperCase());
-    out.push({id,n:job?'I più famosi: '+n.toLowerCase():n,d:h.description||(job?'mestiere':''),c:f?wdImg('https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(f.replace(/ /g,'_'))).replace('width=400','width=120'):'',job});
+    out.push({id,n:job?'I più famosi: '+n.toLowerCase():n,g:!job&&types.some(t=>GAME_T.has(t))?1:0,d:h.description||(job?'mestiere':''),c:f?wdImg('https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(f.replace(/ /g,'_'))).replace('width=400','width=120'):'',job});
   }
   return out.slice(0,6);
 }
@@ -767,7 +856,8 @@ async function loadChars(list,onStep,noFallback){
   for(const a of list){const c=cached(a);if(c)res[a.id]=c;else miss.push(a)}
   if(miss.length){
     onStep&&onStep(`Scarico i personaggi di ${miss.length} anime…`);
-    let got={};try{got=await fromAniList(miss.filter(a=>!isWd(a.id)&&!isKi(a.id)))}catch{}
+    let got={};try{got=await fromAniList(miss.filter(a=>!isWd(a.id)&&!isKi(a.id)&&!isPk(a.id)))}catch{}
+    for(const a of miss.filter(a=>isPk(a.id))){onStep&&onStep('Carico i Pokémon…');const l=await fromPokemon(a).catch(()=>null);if(l)got[a.id]=l}
     for(const a of miss.filter(a=>isWd(a.id))){onStep&&onStep(`Cerco i nomi di ${a.n}…`);const l=await fromWikidata(a).catch(()=>null);if(l)got[a.id]=l}
     for(const a of miss)if(got[a.id]){res[a.id]=got[a.id];keep(a,got[a.id])}
     if(!noFallback)for(const a of miss.filter(a=>!res[a.id]&&a.id>0)){
@@ -775,7 +865,7 @@ async function loadChars(list,onStep,noFallback){
       const l=await fromJikan(a).catch(()=>null);
       if(l){res[a.id]=l;keep(a,l)}
     }
-    if(!noFallback)for(const a of miss.filter(a=>!res[a.id]&&!isWd(a.id))){
+    if(!noFallback)for(const a of miss.filter(a=>!res[a.id]&&!isWd(a.id)&&!isPk(a.id))){
       onStep&&onStep(`Cerco ${a.n} su un'altra fonte…`);
       const l=await fromKitsu(a).catch(()=>null);
       if(l){res[a.id]=l;keep(a,l)}
@@ -2516,7 +2606,7 @@ async function vsbLoad(list,anime,onStep){
 }
 
 /* ---------- regole (solo host) ---------- */
-const DEF={anime:[],extra:[],budget:100,size:5,timer:0,auto:false,showLv:false,lvRel:false,lvGlob:false,noRepeat:true,wheelMode:'groups',mix:true,skips:{on:false,start:1,who:'spinner',when:'first',buy:false,price:10,inc:5},lim:{},shown:true,fighters:false,vsb:{min:-1,max:-1},reserve:true,broke:'gift',roles:{on:false,names:[],choose:true},swaps:{on:false,start:1,buy:false,price:10,inc:5},openAll:false,bounty:false,norm:true,freeDrag:false,bidMode:'turn'};
+const DEF={anime:[],extra:[],budget:100,size:5,timer:0,auto:false,showLv:false,lvRel:false,lvGlob:false,ctr:true,ctrShow:false,noRepeat:true,wheelMode:'groups',mix:true,skips:{on:false,start:1,who:'spinner',when:'first',buy:false,price:10,inc:5},lim:{},shown:true,fighters:false,vsb:{min:-1,max:-1},reserve:true,broke:'gift',roles:{on:false,names:[],choose:true},swaps:{on:false,start:1,buy:false,price:10,inc:5},openAll:false,bounty:false,norm:true,freeDrag:false,bidMode:'turn'};
 const ROLE_DEF=['Capitano','Vice','Attaccante','Difensore','Stratega','Supporto','Jolly','Riserva','Riserva 2','Riserva 3'];
 const roleN=(c,i)=>(c.roles.names[i]||'').trim()||ROLE_DEF[i]||('Posto '+(i+1));
 /* icona e colore dei ruoli: scelti in automatico dal nome (si possono cambiare a mano) */
@@ -2549,8 +2639,8 @@ function normCfg(c){
   if(o&&!L[21])L[21]=o;
   const lim={};for(const [id,x] of Object.entries(L)){if(!DB[id]||!x)continue;const y={arc:clampN(x.arc,0,lastArc(id),lastArc(id)),min:clampN(x.min,0,100,0),max:clampN(x.max,0,100,100),minN:String(x.minN||'').slice(0,40),maxN:String(x.maxN||'').slice(0,40)};if(y.arc<lastArc(id)||y.min>0||y.max<100)lim[id]=y}
   return {anime:Array.isArray(c.anime)?c.anime.map(Number).filter(Number.isFinite):clone(d.anime),
-    extra:Array.isArray(c.extra)?c.extra.filter(a=>a&&Number.isFinite(Number(a.id))).map(a=>({id:Number(a.id),n:String(a.n||'?').slice(0,60),...(a.wd&&typeof a.wd==='object'?{wd:{o:String(a.wd.o||'').slice(0,12),c:String(a.wd.c||'').slice(0,12),p:String(a.wd.p||'all').slice(0,8),k:clampN(a.wd.k,10,80,30)}}:{})})):[],
-    budget:clampN(c.budget,10,10000,d.budget),size:clampN(c.size,1,10,d.size),timer:clampN(c.timer,0,120,d.timer),auto:c.auto===true,showLv:c.showLv===true,lvRel:c.lvRel===true,lvGlob:c.lvGlob===true,openAll:c.openAll===true,bidMode:c.bidMode==='free'?'free':'turn',freeDrag:c.freeDrag===true,bounty:c.bounty===true,norm:c.norm!==false,noRepeat:c.noRepeat!==false,wheelMode:['ten','all','groups'].includes(c.wheelMode)?c.wheelMode:(c.wheelAll===false?'ten':d.wheelMode),mix:c.mix!==false,
+    extra:Array.isArray(c.extra)?c.extra.filter(a=>a&&Number.isFinite(Number(a.id))).map(a=>({id:Number(a.id),n:String(a.n||'?').slice(0,60),...(a.g?{g:1}:{}),...(Array.isArray(a.gens)?{gens:a.gens.map(Number).filter(g=>g>=1&&g<=9).slice(0,9)}:{}),...(a.wd&&typeof a.wd==='object'?{wd:pplW(a.wd)}:{})})):[],
+    budget:clampN(c.budget,10,10000,d.budget),size:clampN(c.size,1,10,d.size),timer:clampN(c.timer,0,120,d.timer),auto:c.auto===true,showLv:c.showLv===true,lvRel:c.lvRel===true,lvGlob:c.lvGlob===true,ctr:c.ctr!==false,ctrShow:c.ctrShow===true,openAll:c.openAll===true,bidMode:c.bidMode==='free'?'free':'turn',freeDrag:c.freeDrag===true,bounty:c.bounty===true,norm:c.norm!==false,noRepeat:c.noRepeat!==false,wheelMode:['ten','all','groups'].includes(c.wheelMode)?c.wheelMode:(c.wheelAll===false?'ten':d.wheelMode),mix:c.mix!==false,
     skips:{on:k.on===true,start:clampN(k.start,0,20,d.skips.start),who:k.who==='all'?'all':'spinner',when:k.when==='any'?'any':'first',buy:!!k.buy,price:clampN(k.price,0,10000,d.skips.price),inc:clampN(k.inc,0,10000,d.skips.inc)},
     reserve:c.reserve!==false,broke:c.broke==='empty'?'empty':'gift',
     roles:(r=>({on:r.on===true,choose:r.choose!==false,names:Array.isArray(r.names)?r.names.slice(0,10).map(x=>String(x||'').slice(0,24)):[],icons:Array.isArray(r.icons)?r.icons.slice(0,10).map(x=>String(x||'').slice(0,8)):[],cols:Array.isArray(r.cols)?r.cols.slice(0,10).map(x=>/^#[0-9a-f]{6}$/i.test(x)?x:''):[]}))(c.roles&&typeof c.roles==='object'?c.roles:{}),
@@ -2666,7 +2756,7 @@ async function startGame0(){
     }
     if(!got[a.id]){failed.push(a.n);continue}
     let list=got[a.id];
-    if(a.id<0&&!isWd(a.id)){ // solo anime: per film e serie la wiki ha quasi sempre la versione a fumetti, con potenze sbagliate
+    if(a.id<0&&!isPk(a.id)&&(!isWd(a.id)||list.some(c=>c.gm))){ // anime e videogiochi // solo anime: per film e serie la wiki ha quasi sempre la versione a fumetti, con potenze sbagliate
       // anime, film e serie cercati: la potenza si calcola da sola dalla VS Battles Wiki, sulla stessa scala degli altri
       await vsbLoad(list,a.n,step);
       const tv=c=>{const v=vsbCache[c.n+'|'+a.n];return v>=0?v:-1};
@@ -2729,7 +2819,7 @@ const vsbG=i=>{const t=VSB[i]||'';const m={'10-C':1,'10-B':2,'10-A':3,'9-C':5,'9
 function normPool(pool){
   // valore assoluto di ogni personaggio: il suo livello in quel punto della storia, portato sulla scala comune a tutti gli anime.
   // Non dipende da quali altri anime sono in partita: lo stesso personaggio allo stesso arco vale sempre uguale
-  for(const c of pool){let g=null;if(c.aid!=null&&typeof c.lv==='number')g=curveG(c.aid,c.lv);else if(c.vi!=null)g=vsbG(c.vi);if(g!=null){c.raw=c.lv;c.g=g;c.lv=Math.round(g*10)/10}}
+  for(const c of pool){let g=null;if(c.aid!=null&&typeof c.lv==='number')g=curveG(c.aid,c.lv);else if(c.vi!=null)g=vsbG(c.vi);else if(c.pk&&c.pg!=null)g=c.pg;if(g!=null){c.raw=c.lv;c.g=g;c.lv=Math.round(g*10)/10}}
 }
 // La potenza che si vede e si somma. Nei dati ogni personaggio ha un livello 0-100 dove 10 livelli in più = forza doppia;
 // qui diventa un numero solo che si può sommare: Saitama (115, fuori scala) vale 100.000, livello 99 = 32.988, livello 60 = 2.210, livello 20 = 138.
@@ -3339,14 +3429,27 @@ const covers=(()=>{try{return JSON.parse(localStorage.getItem('asta-covers2')||'
 const saveCovers=()=>{try{localStorage.setItem('asta-covers2',JSON.stringify(covers))}catch{}};
 /* anime aggiunti con la ricerca: restano nella griglia anche nelle partite dopo */
 const usedAnime=()=>{try{const l=JSON.parse(localStorage.getItem('asta-used-anime')||'[]');return Array.isArray(l)?l.filter(a=>a&&Number.isFinite(Number(a.id))&&a.n):[]}catch{return []}};
-function rememberAnime(a){const l=usedAnime().filter(x=>x.id!==a.id);l.unshift({id:a.id,n:String(a.n).slice(0,60),...(a.wd?{wd:a.wd}:{})});try{localStorage.setItem('asta-used-anime',JSON.stringify(l.slice(0,40)))}catch{}}
+function rememberAnime(a){const l=usedAnime().filter(x=>x.id!==a.id);l.unshift({id:a.id,n:String(a.n).slice(0,60),...(a.wd?{wd:a.wd}:{}),...(a.g?{g:1}:{})});try{localStorage.setItem('asta-used-anime',JSON.stringify(l.slice(0,40)))}catch{}}
 /* anime già usati in una partita: si vedono in grande */
 const playedAnime=()=>{try{const l=JSON.parse(localStorage.getItem('asta-played-anime')||'[]');return Array.isArray(l)?l.map(Number):[]}catch{return []}};
 function unmarkPlayed(id){try{localStorage.setItem('asta-played-anime',JSON.stringify(playedAnime().filter(x=>x!==id)))}catch{}}
 function markPlayed(ids){const l=[...new Set([...ids,...playedAnime()])];try{localStorage.setItem('asta-played-anime',JSON.stringify(l.slice(0,60)))}catch{}}
 let coverBusy=false;const coverTried=new Set();
+/* catalogo pronto: almeno una voce per ogni tipo, oltre ai 19 anime */
+const pplId=w=>-(2e9+1e8+hashS([w.o,w.c,w.p,w.k].join('|'))%8e8);
+const PPL_ID=-2900000001;
+const pplName=w=>{w=pplW(w);const j=w.o.map(q=>(WD_JOBS.find(x=>x[0]===q)||[0,'?'])[1]).join(', ')||'Persone',cn=w.c.map(q=>(WD_CTRY.find(x=>x[0]===q)||[0,'?'])[1]).join(', ');return [j,cn||'mondo',...(w.p==='all'?[]:[{alive:'vivi',young:'nati dal 1990',mid:'nati 1960-89',old:'nati prima del 1960'}[w.p]]),w.k+' nomi'].join(' · ')};
+const PPL_DEF={o:['Q177220'],c:[],p:'alive',s:'',k:30};
+const READY=[{id:-(1e9+18515944),n:'Overwatch',g:1},{id:-(1e9+54093632),n:'Super Smash Bros. Ultimate',g:1},{id:-4e8,n:'Pokémon'},{id:-(1e9+216930),n:'Harry Potter (film)'},{id:-(1e9+1079),n:'Breaking Bad'},{id:-(1e9+23572),n:'Il Trono di Spade'},{id:PPL_ID,n:'Persone famose',wd:PPL_DEF}].map(a=>({...a,ready:1}));
+covers[-(1e9+23572)]=covers[-(1e9+23572)]||'https://commons.wikimedia.org/wiki/Special:FilePath/Game_of_Thrones_2011_logo.svg?width=400';
+covers[PPL_ID]=covers[PPL_ID]||'https://commons.wikimedia.org/wiki/Special:FilePath/Hollywood_Walk_of_Fame.jpg?width=400';
+const kindOf=a=>!a||DB[a.id]?'anime':isPk(a.id)?'pk':isPeople(a.id)?'ppl':isWd(a.id)?(a.g?'game':'film'):'anime';
+const KINDS=[['anime','Anime'],['game','Videogiochi'],['film','Film e serie TV'],['ppl','Persone famose']];
+const grpOf=a=>{const k=kindOf(a);return k==='pk'?'game':k}; // i Pokémon stanno tra i videogiochi
+const entryOf=id=>ANIME.find(a=>a.id===id)||st?.cfg.extra.find(a=>a.id===id)||READY.find(a=>a.id===id);
 async function loadCovers(list){
-  const need=list.filter(a=>!covers[a.id]&&!coverTried.has(a.id)&&!isWd(a.id)),wdNeed=list.filter(a=>isWd(a.id)&&!isPeople(a.id)&&!covers[a.id]&&!coverTried.has(a.id));if(coverBusy||!need.length&&!wdNeed.length)return;
+  if(!covers[-4e8])covers[-4e8]=pkArt(25);
+  const need=list.filter(a=>!covers[a.id]&&!coverTried.has(a.id)&&!isWd(a.id)&&!isPk(a.id)),wdNeed=list.filter(a=>isWd(a.id)&&!isPeople(a.id)&&!covers[a.id]&&!coverTried.has(a.id));if(coverBusy||!need.length&&!wdNeed.length)return;
   coverBusy=true;need.forEach(a=>coverTried.add(a.id));wdNeed.forEach(a=>coverTried.add(a.id));
   if(wdNeed.length)try{await wdCovers(wdNeed.map(a=>a.id))}catch{}
   try{
@@ -3385,7 +3488,7 @@ function renderLobby(){
   // un campo numerico ancora attivo manderebbe il suo «change» mentre la pagina viene ridisegnata: lo chiudo prima
   {const ae=document.activeElement;if(!lobbyBlur&&ae&&ae.matches&&ae.matches('#app input[type=number],#app select')){lobbyBlur=true;try{ae.blur()}finally{lobbyBlur=false}}}
   const host=role==='host',c=st.cfg,dis=host?'':' disabled',k=c.skips;
-  const all=[...ANIME];for(const a of [...c.extra,...(host?usedAnime():[])])if(!all.some(x=>x.id===a.id))all.push(a);
+  const all=[...ANIME];for(const a of [...c.extra,...READY,...(host?usedAnime():[])])if(!all.some(x=>x.id===a.id)&&!((isPk(a.id)&&a.id!==-4e8||a.wd&&a.id!==PPL_ID)&&!c.anime.includes(a.id)))all.push(a);
   loadCovers(all);
   const rnF=document.activeElement?.classList?.contains('rn')?document.activeElement.id:'';
   const keep={aq:$('aq')?.value||'',ares:$('ares')?.innerHTML||'',locN:$('locN')?.value||'',pname:$('pname')?.value||'',focus:document.activeElement?.id};
@@ -3399,17 +3502,14 @@ function renderLobby(){
     ${host?`<div class="row" style="margin-top:10px"><input id="locN" maxlength="20" placeholder="Amico accanto a te senza telefono"><button type="button" class="ghost" id="bLoc" style="flex:0 0 auto">Aggiungi</button></div><div class="row" style="margin-top:8px"><select id="botLv" style="flex:1">${[1,2,3].map(i=>`<option value="${i}"${botLvSel===i?' selected':''}>🤖 Bot ${BOTN[i]}</option>`).join('')}</select><button type="button" class="ghost" id="bBot" style="flex:0 0 auto">Aggiungi bot</button></div>`:''}
   </div>
   ${host?presetBar():''}</div><div class="lobR">
-  ${sec('anime','Anime',nA+(nA===1?' scelto':' scelti'),`${(()=>{const pl=playedAnime(),vis=all.filter(a=>host||c.anime.includes(a.id)),bigL=vis.filter(a=>c.anime.includes(a.id)),smallL=vis.filter(a=>!bigL.includes(a));
-      const isA=a=>!DB[a.id],tileH=a=>{const u=animeCover(a.id),au=isA(a);return `<button type="button" class="tile an${au?' auto':''}" data-id="${a.id}" aria-pressed="${c.anime.includes(a.id)}"${dis} style="--tc:${ACOL[hashS(a.n)%ACOL.length]}">${host?`<span class="tX" role="button" tabindex="0" data-id="${a.id}" aria-label="Togli ${esc(a.n)} dai preferiti">✕</span>`:''}${u?`<span class="tImg${/logo|wordmark|\.svg/i.test(u)?' tLogo':''}" style="background-image:url('${esc(u)}')"></span>`:pplIcon(a)?`<span class="tIni tEmo">${pplIcon(a)}</span>`:`<span class="tIni">${esc(a.n.charAt(0))}</span>`}<b>${au?'<span class="autoB">AUTO</span>':''}${esc(a.n)}</b></button>`};
+  ${sec('anime','Cosa mettere in partita',nA+(nA===1?' scelto':' scelti'),`${(()=>{const vis=all.filter(a=>host||c.anime.includes(a.id)),bigL=vis.filter(a=>c.anime.includes(a.id)),pplOn=bigL.some(a=>kindOf(a)==='ppl'),smallL=vis.filter(a=>!bigL.includes(a)&&!(a.ready&&kindOf(a)==='ppl'&&pplOn));
+      const isA=a=>!DB[a.id]&&!isPk(a.id),tileH=a=>{const u=animeCover(a.id),au=isA(a);return `<button type="button" class="tile an${au?' auto':''}" data-id="${a.id}" aria-pressed="${c.anime.includes(a.id)}"${dis} style="--tc:${ACOL[hashS(a.n)%ACOL.length]}">${host?`<span class="tX" role="button" tabindex="0" data-id="${a.id}" aria-label="Togli ${esc(a.n)} dai preferiti">✕</span>`:''}${u?`<span class="tImg${/logo|wordmark|\.svg/i.test(u)?' tLogo':''}" style="background-image:url('${esc(u)}')"></span>`:pplIcon(a)?`<span class="tIni tEmo">${pplIcon(a)}</span>`:`<span class="tIni">${esc(a.n.charAt(0))}</span>`}<b>${au?'<span class="autoB">AUTO</span>':''}${esc(a.n)}</b></button>`};
       const miniH=a=>{const u=animeCover(a.id);return `<button type="button" class="chip an miniA${isA(a)?' auto':''}" data-id="${a.id}" aria-pressed="false"${dis}>${u?`<span class="mImg" style="background-image:url('${esc(u)}')"></span>`:`<span class="mImg${pplIcon(a)?' mEmo':''}">${pplIcon(a)||esc(a.n.charAt(0))}</span>`}${esc(a.n)}</button>`};
-      const bigC=bigL.filter(a=>!isA(a)),bigA=bigL.filter(isA),smC=smallL.filter(a=>!isA(a)),smA=smallL.filter(isA);
-      return `${bigC.length?`<div class="tiles">${bigC.map(tileH).join('')}</div>`:''}
-      ${smC.length?`<div class="flab">${bigC.length?'Altri anime':'Scegli gli anime'}</div><div class="chips">${smC.map(miniH).join('')}</div>`:''}
-      ${bigA.length||smA.length?`<div class="autoSec"><div class="autoH"><b>Aggiunti con la ricerca</b><span>Dati automatici: anime da AniList; film, serie e persone famose da Wikidata (nei film l'immagine del personaggio quando esiste, altrimenti la foto dell'attore). Niente archi; per gli anime la potenza si calcola da sola dalla VS Battles Wiki quando parte la partita (indicativa); per film, serie e persone vere niente potenza: decide il voto</span></div>
-        ${bigA.length?`<div class="tiles">${bigA.map(tileH).join('')}</div>`:''}${smA.length?`<div class="chips" style="margin-top:${bigA.length?10:0}px">${smA.map(miniH).join('')}</div>`:''}</div>`:''}`})()}
-    ${host?`<div class="row" style="margin-top:12px"><input id="aq" placeholder="Cerca anime, film, serie, cantanti…"><button type="button" class="ghost" id="bAq" style="flex:0 0 auto">Cerca</button></div><div id="ares"></div>${pplHTML()}`:''}`)}
-  ${dbOn(c).length?sec('lim','Archi e potenza',limSum(c),limBoxHTML(c,dis)):''}
-  ${c.extra.some(a=>c.anime.includes(a.id))?sec('vsb','Anime aggiunti da te',vsbSum(c),vsbBoxHTML(c,dis)):''}
+      const groups=KINDS.map(([k,l])=>[l,smallL.filter(a=>grpOf(a)===k)]).filter(g=>g[1].length);
+      return `${bigL.length?`<div class="tiles">${bigL.map(tileH).join('')}</div>`:''}${optsHTML(c,dis)}
+      ${groups.map(([l,xs])=>`<div class="flab">${l}</div><div class="chips">${xs.map(miniH).join('')}</div>`).join('')}`})()}
+    ${host?`<div class="row" style="margin-top:12px"><input id="aq" placeholder="Cerca anime, film, serie, videogiochi, cantanti…"><button type="button" class="ghost" id="bAq" style="flex:0 0 auto">Cerca</button></div><div id="ares"></div>`:''}`)}
+  ${limIds(c).length?sec('lim','Archi e limiti',limSum(c),limBoxHTML(c,dis)):''}
   ${sec('game','Partita',`${c.budget} crediti · squadre da ${c.size}${c.roles.on?' con ruoli':''}${c.swaps.on?' · scambi':''} · ${c.timer?c.timer+' s':'tempo libero'}`,`<div class="grid2">
       <label class="f">Crediti a testa<input type="number" id="cB" min="10" max="10000" value="${c.budget}"${dis}></label>
       <label class="f">Tempo per offrire${sel('cT',c.timer,[[0,'Senza limite'],...[10,15,20,30,45,60].map(t=>[t,t+' secondi']),...([0,10,15,20,30,45,60].includes(c.timer)?[]:[[c.timer,c.timer+' secondi']])],dis)}</label>
@@ -3422,6 +3522,8 @@ function renderLobby(){
       ${tg('cR',c.noRepeat,'Chi è già uscito non esce più',dis,'Spento: chi viene scartato o skippato può riuscire')}
       ${c.wheelMode==='all'?tg('cM',c.mix,'Mescola le posizioni a ogni giro',dis):''}
       ${tg('cFD',c.freeDrag,'Tutti possono muovere la ruota',dis,'Spento: la tocca solo chi è di turno. Acceso: gli altri possono spostarla a mano, ma la lancia solo chi è di turno')}
+      ${tg('cCt',c.ctr,'Considera i counter (se ci sono)',dis,'Nel calcolo del vincitore un personaggio vale di più contro chi contrasta e di meno contro chi lo contrasta. Per ora ci sono i tipi dei Pokémon; per gli altri non ci sono dati e non cambia nulla')}
+      ${c.ctr?tg('cCtS',c.ctrShow,'Mostra i counter durante l’asta',dis,'Sulla scheda si vede quali personaggi già presi dagli avversari batte e da quali perde. Spento: i counter contano solo nel calcolo finale'):''}
       ${tg('cL',c.showLv,'Mostra la potenza dei personaggi',dis)}
       ${c.showLv?tg('cLR',c.lvRel,'Solo un voto da 1 a 10',dis,'Spento: si vede la potenza precisa. Acceso: solo un voto indicativo da 1 a 10'):''}
       ${c.showLv&&c.lvRel?tg('cLG',c.lvGlob,'Voto su tutti gli anime',dis,'Acceso: il voto è uguale in ogni partita, sulla scala di tutti gli anime (10 = i più forti in assoluto). Spento: il voto è proporzionato agli anime in partita (1 = il più debole qui, 10 = il più forte qui)'):''}
@@ -3454,7 +3556,7 @@ function renderLobby(){
   const on=(id,f)=>{if($(id))$(id).onchange=()=>{f($(id).value);broadcast()}};
   on('cB',v=>c.budget=clampN(v,10,10000,c.budget));on('cS',v=>c.size=clampN(v,1,10,c.size));on('cT',v=>c.timer=clampN(v,0,120,0));
   const onT=(id,f)=>{if($(id))$(id).onchange=()=>{f($(id).checked);broadcast()}};
-  onT('cA',v=>c.auto=v);onT('cR',v=>c.noRepeat=v);onT('cL',v=>c.showLv=v);onT('cLR',v=>c.lvRel=v);onT('cLG',v=>c.lvGlob=v);onT('cTB',v=>c.bidMode=v?'turn':'free');if($('cOA'))onT('cOA',v=>c.openAll=v);onT('cBt',v=>c.bounty=v);document.querySelectorAll('.mode[data-m]').forEach(b=>b.onclick=()=>{c.wheelMode=b.dataset.m;broadcast()});onT('cM',v=>c.mix=v);onT('cFD',v=>c.freeDrag=v);
+  onT('cA',v=>c.auto=v);onT('cR',v=>c.noRepeat=v);onT('cL',v=>c.showLv=v);onT('cLR',v=>c.lvRel=v);onT('cLG',v=>c.lvGlob=v);onT('cCt',v=>c.ctr=v);if($('cCtS'))onT('cCtS',v=>c.ctrShow=v);onT('cTB',v=>c.bidMode=v?'turn':'free');if($('cOA'))onT('cOA',v=>c.openAll=v);onT('cBt',v=>c.bounty=v);document.querySelectorAll('.mode[data-m]').forEach(b=>b.onclick=()=>{c.wheelMode=b.dataset.m;broadcast()});onT('cM',v=>c.mix=v);onT('cFD',v=>c.freeDrag=v);
   onT('kOn',v=>k.on=v);on('kS',v=>k.start=clampN(v,0,20,k.start));onT('kW',v=>k.who=v?'spinner':'all');onT('kWh',v=>k.when=v?'first':'any');
   onT('kB',v=>k.buy=v);on('kP',v=>k.price=clampN(v,0,10000,k.price));on('kI',v=>k.inc=clampN(v,0,10000,k.inc));
   onT('gS',v=>c.shown=v);onT('gF',v=>c.fighters=v);
@@ -3470,6 +3572,14 @@ function renderLobby(){
   on('vMin',v=>{c.vsb.min=clampN(v,-1,VSB.length-1,-1);if(c.vsb.max>=0&&c.vsb.max<c.vsb.min)c.vsb.max=-1});
   on('vMax',v=>{c.vsb.max=clampN(v,-1,VSB.length-1,-1);if(c.vsb.min>c.vsb.max&&c.vsb.max>=0)c.vsb.min=-1});
   document.querySelectorAll('.ltab').forEach(b=>b.onclick=()=>{limTab=Number(b.dataset.id);renderLobby()});
+  document.querySelectorAll('.pkG').forEach(b=>b.onclick=()=>{const e=c.extra.find(x=>x.id===-4e8);if(!e)return;const g=Number(b.dataset.g),s=new Set(e.gens||[]);if(!g)s.clear();else if(s.has(g))s.delete(g);else s.add(g);if(s.size>=9)s.clear();e.gens=[...s].sort((x,y)=>x-y);broadcast()});
+  const pplSet=(id,k,v)=>{const e=c.extra.find(a=>a.id===id);if(!e)return;const w=pplW(e.wd||{});
+    if(k==='o'){const i=w.o.indexOf(v);if(i>=0){if(w.o.length===1){toast('Scegli almeno un mestiere');return}w.o.splice(i,1)}else w.o.push(v)}
+    else if(k==='c'){if(!v)w.c=[];else{const i=w.c.indexOf(v);if(i>=0)w.c.splice(i,1);else w.c.push(v)}}
+    else if(k==='k')w.k=clampN(v,10,80,30);else w[k]=v;
+    e.wd=w;broadcast()};
+  document.querySelectorAll('.ppO').forEach(b=>b.onclick=()=>pplSet(Number(b.dataset.id),b.dataset.k,b.dataset.v));
+  document.querySelectorAll('.ppMore').forEach(x=>x.onchange=()=>{if(x.value)pplSet(Number(x.dataset.id),'c',x.value)});
   if($('oA')){
     const id=curTab(c),o=limW(c,id),fix=()=>{if(o.max<o.min)o.max=100,o.maxN=''};
     on('oA',v=>{o.arc=clampN(v,0,lastArc(id),o.arc);for(const w of ['min','max']){const x=o[w+'N']&&dbByTitle(id,o,o[w+'N']);if(x)o[w]=lvAt(x,o.arc);else if(o[w+'N']){o[w]=w==='min'?0:100;o[w+'N']=''}}if(o.min>o.max){[o.min,o.max]=[o.max,o.min];[o.minN,o.maxN]=[o.maxN,o.minN]}});
@@ -3486,7 +3596,7 @@ function renderLobby(){
   $('bAq').onclick=searchAnime;$('aq').onkeydown=e=>{if(e.key==='Enter')searchAnime()};$('aq').oninput=onSearchInput;$('aq').onfocus=()=>fetchIdx();
 }
 let limTab=0;
-const curTab=c=>{const on=dbOn(c);return on.includes(limTab)?limTab:on[0]};
+const curTab=c=>{const on=limIds(c);return on.includes(limTab)?limTab:on[0]};
 const animeName=id=>[...ANIME,...(st?.cfg.extra||[])].find(a=>a.id===id)?.n||'?';
 function avHTML(id,c,arc){const u=okImg(dbImg(id,c,arc));return u?`<img class="av1" src="${esc(u)}" alt="" loading="lazy">`:`<i class="av1">${esc(nameAt(c,arc).charAt(0))}</i>`}
 const avBusy=new Set();
@@ -4967,12 +5077,49 @@ function pplBind(){
     toast('Aggiunto: '+n);broadcast();
   };
 }
+// una linguetta per ogni voce scelta che ha archi o limiti (Pokémon e persone famose hanno le loro opzioni sotto la voce)
+const limIds=c=>c.anime.filter(id=>!['pk','ppl'].includes(kindOf(entryOf(id))));
+function limBoxHTML(c,dis){
+  const on=limIds(c),id=curTab(c),k=kindOf(entryOf(id));
+  const tabs=on.length>1?`<div class="chips" style="margin-bottom:14px">${on.map(x=>`<button type="button" class="chip ltab" data-id="${x}" aria-pressed="${x===id}">${esc(animeName(x))}</button>`).join('')}</div>`:'';
+  if(DB[id])return tabs+dbLimHTML(c,dis,id);
+  const nm=esc(animeName(id));
+  if(k==='film')return tabs+`<p class="muted" style="margin:0">${nm}: i personaggi vengono da Wikidata, con l'immagine del personaggio quando esiste (altrimenti la foto dell'attore). Niente archi né episodi da scegliere e niente potenza automatica: alla fine decide il voto.</p>`;
+  const idx=VSB.map((t,i)=>i).filter(i=>i>=3&&i<=45);
+  return tabs+`<p class="muted" style="margin:0 0 10px">${k==='game'?`${nm} è un videogioco: niente archi né episodi. Entrano i personaggi giocabili (dalla wiki del gioco).`:`${nm} è stato aggiunto con la ricerca: la fonte non dice in che arco compare ciascuno, quindi niente archi.`} La potenza si calcola da sola quando parte la partita, dalla <b>VS Battles Wiki</b>${k==='game'?' (è la forza nella storia, non nel gioco)':''}: è <b style="color:var(--gold)">indicativa</b> e chi non ha una scheda resta senza. Se metti un limite, chi non ha una scheda viene escluso.</p>
+    <div class="grid2">
+      <label class="f">Forza minima${sel('vMin',c.vsb.min,[[-1,'Nessun limite'],...idx.map(i=>[i,'Almeno '+vsbLabel(i)])],dis)}</label>
+      <label class="f">Forza massima${sel('vMax',c.vsb.max,[[-1,'Nessun limite'],...idx.map(i=>[i,'Al massimo '+vsbLabel(i)])],dis)}</label>
+    </div>${on.filter(x=>!DB[x]&&['anime','game'].includes(kindOf(entryOf(x)))).length>1?'<p class="muted small" style="margin:8px 0 0">Questi limiti valgono per tutti gli anime e i videogiochi aggiunti con la ricerca.</p>':''}`;
+}
+/* opzioni sotto la voce: generazioni dei Pokémon, mestiere/nazione/periodo delle persone famose */
+function optsHTML(c,dis){
+  let h='';
+  for(const e of c.extra.filter(a=>c.anime.includes(a.id))){
+    if(e.id===-4e8){
+      const gs=e.gens||[],n=PKD?PKD.p.filter(x=>!gs.length||gs.includes(x[2])).length:0;if(!PKD)pkData().then(()=>{if(st.phase==='lobby')renderLobby()}).catch(()=>{});
+      h+=`<div class="optB"><b>Pokémon · quali generazioni?</b><div class="chips"><button type="button" class="chip pkG" data-g="0" aria-pressed="${!gs.length}"${dis}>Tutte</button>${PK_REG.slice(1).map((r,i)=>`<button type="button" class="chip pkG" data-g="${i+1}" aria-pressed="${gs.includes(i+1)}"${dis}>${i+1}ª · ${r}</button>`).join('')}</div><small class="muted">${n?n+' Pokémon in gioco · ':''}puoi sceglierne più di una. Niente archi: la potenza viene dalle statistiche base</small></div>`;
+    }else if(isPeople(e.id)&&e.wd){
+      const w=pplW(e.wd),ch=(k,v,on,l)=>`<button type="button" class="chip ppO" data-id="${e.id}" data-k="${k}" data-v="${v}" aria-pressed="${on}"${dis}>${l}</button>`,TOP=8;
+      const more=WD_CTRY.slice(TOP).filter(x=>!w.c.includes(x[0]));
+      h+=`<div class="optB"><b>Persone famose · chi vuoi?</b>
+        <div class="ppL">Mestiere <small>(anche più di uno)</small></div><div class="chips">${WD_JOBS.map(([q,n])=>ch('o',q,w.o.includes(q),`${JOB_ICO[q]||''} ${esc(n)}`)).join('')}</div>
+        <div class="ppL">Di dove <small>(anche più di uno)</small></div><div class="chips">${ch('c','',!w.c.length,'🌍 Tutto il mondo')}${[...WD_CTRY.slice(0,TOP),...WD_CTRY.slice(TOP).filter(x=>w.c.includes(x[0]))].map(([q,n])=>ch('c',q,w.c.includes(q),esc(n))).join('')}${more.length?`<select class="ppMore" data-id="${e.id}"${dis}><option value="">Altre nazioni…</option>${more.map(([q,n])=>`<option value="${q}">${esc(n)}</option>`).join('')}</select>`:''}</div>
+        <div class="ppL">Periodo</div><div class="chips">${WD_PER.map(([v,n])=>ch('p',v,w.p===v,esc(n))).join('')}</div>
+        <div class="ppL">Uomini o donne</div><div class="chips">${[['','Tutti'],['m','Uomini'],['f','Donne']].map(([v,n])=>ch('s',v,w.s===v,n)).join('')}</div>
+        <div class="ppL">Quanti nomi</div><div class="chips">${[20,30,50,80].map(n=>ch('k',n,w.k===n,n)).join('')}</div>
+        <small class="muted">Escono i più conosciuti (con più pagine su Wikipedia), sempre con la foto. Per un mestiere che qui non c'è, scrivilo al singolare nella ricerca qui sotto. Niente potenza: decide il voto</small></div>`;
+    }
+  }
+  return h;
+}
 function limSum(c){
   const n=dbOn(c).filter(id=>{const o=c.lim[id];return o&&(o.arc<lastArc(id)||o.min>0||o.max<100)}).length;
-  return n?`${n} anime con limiti`:'nessun limite';
+  const v=limIds(c).some(id=>!DB[id]&&kindOf(entryOf(id))!=='film')&&!(c.vsb.min<0&&c.vsb.max<0);
+  return [n?`${n} con limiti`:'',v?'limiti VS Battles':''].filter(Boolean).join(' · ')||'nessun limite';
 }
-function limBoxHTML(c,dis){
-  const on=dbOn(c),id=curTab(c),d=DB[id],o=limOf(c,id),n=dbPool(id,o,c).length;
+function dbLimHTML(c,dis,id){
+  const d=DB[id],o=limOf(c,id),n=dbPool(id,o,c).length;
   const pickBtn=w=>{
     const none=w==='min'?0:100,ref=o[w+'N']&&dbByTitle(id,o,o[w+'N']);
     const label=w==='min'?'Potenza minima':'Potenza massima';
@@ -4984,7 +5131,6 @@ function limBoxHTML(c,dis){
       ${tg('gS',c.shown,'Escludi chi non ha ancora mostrato la sua forza',dis,'Chi è comparso ma non ha mai combattuto davvero fino a quel punto')}
       ${tg('gF',c.fighters,'Escludi chi non combatte',dis,'Civili, bambini, mercanti e simili')}
     </div>
-    ${on.length>1?`<div class="chips" style="margin-top:14px">${on.map(x=>`<button type="button" class="chip ltab" data-id="${x}" aria-pressed="${x===id}">${esc(animeName(x))}</button>`).join('')}</div>`:''}
     <label class="f" style="margin-top:14px">${esc(animeName(id))}: sono arrivato fino a<select id="oA"${dis}>${d.arcs.map((a,i)=>`<option value="${i}"${i===o.arc?' selected':''}>${i+1}. ${esc(a)}${i===d.arcs.length-1?' (tutto)':''}</option>`).join('')}</select></label>
     <div class="grid2" style="margin-top:12px">
       ${pickBtn('min')}${pickBtn('max')}
@@ -5109,11 +5255,11 @@ function liveSearch(){
   const best=Math.max(mine[0]?.s||0,found[0]?.s||0),sel=st.cfg.anime;
   const rowC=a=>`<div class="res cur"><span class="resI" style="background-image:url('${esc(animeCover(a.id))}')"></span><b style="flex:1">${esc(a.n)}<small class="resT">già pronto · con archi e potenza</small></b><button type="button" class="chip an" data-id="${a.id}" aria-pressed="${sel.includes(a.id)}">${sel.includes(a.id)?'Scelto ✓':'Scegli'}</button></div>`;
   const rowA=({it})=>DB[it.mal]?rowC({id:it.mal,n:ANIME.find(x=>x.id===it.mal)?.n||it.n}):`<div class="res">${it.c?`<img src="${esc(it.c)}" alt="" loading="lazy">`:'<span class="resI"></span>'}<b style="flex:1">${esc(it.n)}<small class="resT auto">automatico${it.r&&normT(it.r)!==normT(it.n)?' · '+esc(it.r.slice(0,40)):''}</small></b><button type="button" class="chip addA" data-id="${-it.id}" data-n="${esc(it.n)}">${sel.includes(-it.id)?'Aggiunto ✓':'Aggiungi'}</button></div>`;
-  const wd=wdQd&&normT(wdQd)===qn?wdHits:[];
-  const rowW=x=>`<div class="res">${x.c?`<img src="${esc(x.c)}" alt="" loading="lazy">`:x.job?`<span class="resI rEmo">${pplIcon(x)}</span>`:`<span class="resI"></span>`}<b style="flex:1">${esc(x.n)}<small class="resT auto">${x.job?'persone vere · ':'film, serie o saga · '}${esc(String(x.d).slice(0,60))}</small></b><button type="button" class="chip addA" data-id="${x.id}" data-n="${esc(x.n)}">${sel.includes(x.id)?'Aggiunto ✓':'Aggiungi'}</button></div>`;
+  const pk=pkHits(q),wd=wdQd&&normT(wdQd)===qn?wdHits:[];
+  const rowW=x=>`<div class="res">${x.c?`<img src="${esc(x.c)}" alt="" loading="lazy">`:x.job?`<span class="resI rEmo">${pplIcon(x)}</span>`:`<span class="resI"></span>`}<b style="flex:1">${esc(x.n)}<small class="resT auto">${x.job?'persone vere · ':x.pk?'🎮 Pokémon · ':x.g?'🎮 videogioco · ':'film, serie o saga · '}${esc(String(x.d).slice(0,60))}</small></b><button type="button" class="chip addA" data-id="${x.id}" data-n="${esc(x.n)}"${x.g?' data-g="1"':''}>${sel.includes(x.id)?'Aggiunto ✓':'Aggiungi'}</button></div>`;
   const busy=!animeIdx||idxBusy;
-  box.innerHTML=mine.length||found.length||wd.length?`${best<.9?'<p class="muted small" style="margin:8px 0 2px">Forse cercavi:</p>':''}${mine.map(x=>rowC(x.a)).join('')}${found.map(rowA).join('')}${wd.length?`<p class="muted small" style="margin:10px 0 2px">Non solo anime:</p>${wd.map(rowW).join('')}`:''}${busy?'<p class="muted small"><span class="spin"></span>Carico l\'elenco completo degli anime…</p>':''}`
-    :busy?'<p class="muted"><span class="spin"></span>Cerco…</p>':'<p class="muted">Nessun risultato. Prova a scrivere il nome in inglese, oppure un mestiere al singolare (cantante, calciatore).</p>';
+  box.innerHTML=(pk.length?`${pk.map(rowW).join('')}`:'')+(mine.length||found.length||wd.length?`${best<.9?'<p class="muted small" style="margin:8px 0 2px">Forse cercavi:</p>':''}${mine.map(x=>rowC(x.a)).join('')}${found.map(rowA).join('')}${wd.length?`<p class="muted small" style="margin:10px 0 2px">Non solo anime:</p>${wd.map(rowW).join('')}`:''}${busy?'<p class="muted small"><span class="spin"></span>Carico l\'elenco completo degli anime…</p>':''}`
+    :busy?'<p class="muted"><span class="spin"></span>Cerco…</p>':pk.length?'':'<p class="muted">Nessun risultato. Prova a scrivere il nome in inglese, oppure un mestiere al singolare (cantante, calciatore).</p>');
 }
 function copy(t,msg){
   const done=()=>toast(msg||'Copiato!');
@@ -5141,7 +5287,8 @@ function nextWheelHTML(){
 }
 const relPow=v=>{if(st.cfg.lvGlob)return Math.max(1,Math.min(10,Math.round(1+9*(v-1)/99))); // scala comune 1-100 di tutti gli anime (Saitama oltre: 10)
   const r=st.pr;if(!r||!(r[1]>r[0]))return 10;return Math.max(1,Math.min(10,Math.round(1+9*(v-r[0])/(r[1]-r[0]))))};
-const cLabel=c=>c.a+(st.cfg.showLv&&typeof c.lv==='number'?(st.cfg.lvRel?' · forza '+relPow(c.lv)+'/10':' · potenza '+powPts(c.lv).toLocaleString('it-IT')):'');
+const powS=c=>st.cfg.showLv&&typeof c.lv==='number'?(st.cfg.lvRel?'forza '+relPow(c.lv)+'/10':'potenza '+powPts(c.lv).toLocaleString('it-IT')):'';
+const cLabel=c=>c.a+(c.ty?' · '+tyStr(c):'')+(powS(c)?' · '+powS(c):'');
 function stageHTML(){
   const ph=st.phase;
   if(ph==='loading')return `<div class="panel center" style="padding:40px 18px"><p><span class="spin"></span>${esc(role==='host'?loadMsg:'Si preparano i personaggi…')}</p></div>`;
@@ -5151,7 +5298,7 @@ function stageHTML(){
     return `${viewBar()}${lensHTML(items)}<div class="wheelBox v-${view}${first?'':' swap'}" id="wbox" data-st="${first?1:2}">${PTR}${wheelSVG(items,hubOf(w.by))}</div><p class="wheelCap" id="wcap">${cap}</p>${legendHTML(items)}`}
   if(ph==='bid'){
     const c=st.cur.c;
-    return `<div class="card reveal"><div class="in">${okImg(c.img)?`<img src="${esc(c.img)}" alt="${esc(c.n)}">`:`<div class="noimg">${esc(c.n.charAt(0))}</div>`}<div class="nm"><b>${esc(c.n)}</b><small>${esc(cLabel(c))}</small>${bioHTML(c)}</div><div class="flash"></div></div></div>
+    return `<div class="card reveal"><div class="in">${okImg(c.img)?`<img src="${esc(c.img)}" alt="${esc(c.n)}">`:`<div class="noimg">${esc(c.n.charAt(0))}</div>`}<div class="nm"><b>${esc(c.n)}</b><small>${esc(c.ty?cLabel(c).replace(' · '+tyStr(c),''):cLabel(c))}</small>${tyHTML(c)}${bioHTML(c)}</div><div class="flash"></div></div></div>
       ${P(st.cur.by)?`<div class="byLine"><span>Ha girato <b style="color:${pcol(P(st.cur.by))}">${esc(P(st.cur.by).name)}</b></span></div>`:''}
       <div class="bidHead"><div><div class="lbl">OFFERTA</div><div class="pr" id="pr">—</div></div><div class="lead" id="ld"></div></div>
       ${st.cfg.timer?'<div class="timer" id="tbar"><i id="tb"></i></div>':''}<div class="tl"><span id="hist"></span><span id="tl">${st.cfg.timer?'':'Tempo libero'}</span></div>
@@ -5252,7 +5399,7 @@ function logHTML(){
   return l.length?`<ol class="log">${l.map(e=>`<li><time>${new Date(e.at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</time><span>${logLine(e)}</span></li>`).join('')}</ol>`:'<p class="muted">Ancora nessuna mossa.</p>';
 }
 let swapSel=null,swapMode=false;
-function slotH(c,lab,extra){return `<span class="slot${c?'':' empty'}${extra||''}"${typeof lab==='number'?` style="--rc:${roleCol(st.cfg,lab)}"`:''} title="${esc(c?c.n:typeof lab==='number'?roleN(st.cfg,lab):lab||'')}">${lab!=null?roleTag(lab):''}${c?`${okImg(c.img)?`<img src="${esc(c.img)}" alt="">`:`<em>${esc(c.n.charAt(0))}</em>`}<small>${esc(shortN(c.n))}</small>`:'<small>libero</small>'}</span>`}
+function slotH(c,lab,extra){return `<span class="slot${c?'':' empty'}${extra||''}"${c?` data-cid="${esc(String(c.id))}"`:''}${typeof lab==='number'?` style="--rc:${roleCol(st.cfg,lab)}"`:''} title="${esc(c?c.n:typeof lab==='number'?roleN(st.cfg,lab):lab||'')}">${lab!=null?roleTag(lab):''}${c?`${okImg(c.img)?`<img src="${esc(c.img)}" alt="">`:`<em>${esc(c.n.charAt(0))}</em>`}<small>${esc(shortN(c.n))}</small>${powS(c)?`<small class="slP">${esc(powS(c).replace('potenza ','⚡ ').replace('forza ','⚡ '))}</small>`:''}`:'<small>libero</small>'}</span>`}
 function teamsHTML(){
   return st.players.map(p=>{
     const empty=Math.max(0,st.cfg.size-p.team.length),sw=false;
@@ -5327,8 +5474,10 @@ function calcHTML(){
   if(!calcOpen)return '';
   const pv=c=>typeof c.lv==='number'?c.lv:c.g!=null?c.g:null,nf=n=>Math.round(n).toLocaleString('it-IT'),pt=c=>pv(c)==null?'?':nf(powPts(pv(c)));
   const r=st.players.map(p=>({p,...teamPow(p),v:p.team.map(pv).filter(x=>x!=null).map(powPts),w:0,m:0,won:[],lost:[],tie:[]}));
+  const vs=(t,o)=>t.map(c=>{const v=pv(c);return v==null?null:powPts(v)*ctrF(c,o)}).filter(x=>x!=null); // con i counter: la potenza cambia in base all'avversario
+  const ctrOn=st.cfg.ctr&&st.players.some(p=>p.team.some(c=>c.ty));
   for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++){
-    const a=r[i],b=r[j],x=duel(a.v,b.v),y=duel(b.v,a.v);if(!x&&!y)continue;
+    const a=r[i],b=r[j],av=ctrOn?vs(a.p.team,b.p.team):a.v,bv=ctrOn?vs(b.p.team,a.p.team):b.v,x=duel(av,bv),y=duel(bv,av);if(!x&&!y)continue;
     if(Math.abs(x-y)<=Math.max(x,y)*.02){a.tie.push(b.p);b.tie.push(a.p);a.w+=.5;b.w+=.5}
     else{const [W,L]=x>y?[a,b]:[b,a];W.w++;W.won.push(L.p);L.lost.push(W.p)}
     a.m+=x-y;b.m+=y-x;
@@ -5336,7 +5485,7 @@ function calcHTML(){
   r.sort((a,b)=>b.w-a.w||b.m-a.m||b.s-a.s);
   const any=r.some(x=>x.s>0),two=r.length===2,top=r[0],n=any?r.filter(x=>x.w===top.w&&(two||Math.abs(x.m-top.m)<1)).length:0;
   const nm=l=>l.map(q=>`<b style="color:${pcol(q)}">${esc(q.name)}</b>`).join(', ');
-  return `<div class="panel calc"><h3 style="margin:0 0 4px">🧮 Calcolo automatico</h3><p class="muted small" style="margin:0 0 10px">Ogni squadra affronta tutte le altre. Ogni personaggio ha la sua potenza fissa, in base a quanto era forte in quel punto della storia. Nello scontro <b>il numero non basta</b>: chi è molto più debole del più forte degli avversari non gli fa quasi nulla (dieci volte più debole = conta cento volte meno), quindi tanti personaggi deboli non battono uno fortissimo; tra personaggi di livello simile invece essere di più conta. Non tiene conto dei ruoli né dei poteri particolari: per quello c'è la richiesta per l'IA.</p>
+  return `<div class="panel calc"><h3 style="margin:0 0 4px">🧮 Calcolo automatico</h3>${ctrOn?'<p class="small" style="margin:0 0 8px"><b>Counter attivi:</b> ogni Pokémon vale di più contro chi batte per tipo e di meno contro chi lo batte (tabella ufficiale dei tipi).</p>':''}<p class="muted small" style="margin:0 0 10px">Ogni squadra affronta tutte le altre. Ogni personaggio ha la sua potenza fissa, in base a quanto era forte in quel punto della storia. Nello scontro <b>il numero non basta</b>: chi è molto più debole del più forte degli avversari non gli fa quasi nulla (dieci volte più debole = conta cento volte meno), quindi tanti personaggi deboli non battono uno fortissimo; tra personaggi di livello simile invece essere di più conta. Non tiene conto dei ruoli né dei poteri particolari: per quello c'è la richiesta per l'IA.</p>
     ${r.map((x,i)=>{const win=any&&i<n;return `<div class="calcR${win?' win':''}"><span class="pos">${win?(n>1?'=':'🏆'):i+1}</span><div><b style="color:${pcol(x.p)}">${esc(x.p.name)}</b><small>${x.p.team.map(c=>`${esc(shortN(c.n))} <b>${pt(c)}</b>`).join(' · ')||'nessuno'}${x.u?` · ${x.u} senza dati`:''}</small>${r.length>1&&any?`<small>${[x.won.length?'batte '+nm(x.won):'',x.tie.length?'pari con '+nm(x.tie):'',x.lost.length?'perde con '+nm(x.lost):''].filter(Boolean).join(' · ')}</small>`:''}</div><b class="money" title="Somma semplice della potenza">${nf(x.s)}</b></div>`}).join('')}
     <p class="muted small" style="margin:10px 0 0">${any?(n>1?'Pareggio tra le prime squadre.':`Vince <b style="color:${pcol(top.p)}">${esc(top.p.name)}</b>${r.length>2?` con ${top.won.length} ${top.won.length===1?'scontro vinto':'scontri vinti'}`:''}.`)+' Il numero a destra è la somma semplice della potenza, solo per confronto.':'Non ci sono dati di potenza per questi personaggi.'}</p></div>`;
 }
@@ -5583,11 +5732,12 @@ document.addEventListener('click',e=>{
   const pl=el.closest('.plB');if(pl&&st.place){act({t:'place',slot:Number(pl.dataset.i),for:st.place});return}
   if(el.closest('#bSwB')){act({t:'buysw',for:myPid()});return}
   const so=el.closest('.slot.sw');if(so&&st.phase==='swap'){const i=Number(so.dataset.i);if(swapSel==null){swapSel=i;renderSwap()}else if(swapSel===i){swapSel=null;renderSwap()}else{act({t:'swap',a:swapSel,b:i,for:myPid()});swapSel=null;renderSwap()}return}
+  const sc=el.closest('.slot[data-cid]');if(sc&&!sc.classList.contains('sw')){openPick(sc.dataset.cid);return}
   if(role!=='host')return;
   const tx=el.closest('.tX');if(tx&&st.phase==='lobby'){const id=Number(tx.dataset.id),a=st.cfg.anime;unmarkPlayed(id);if(a.includes(id))a.splice(a.indexOf(id),1);broadcast();return}
-  const an=el.closest('.an');if(an&&st.phase==='lobby'){const id=Number(an.dataset.id),a=st.cfg.anime;if(a.includes(id))a.splice(a.indexOf(id),1);else{a.push(id);if(!ANIME.some(x=>x.id===id)&&!st.cfg.extra.some(x=>x.id===id)){const u=usedAnime().find(x=>x.id===id);if(u)st.cfg.extra.push({id,n:u.n,...(u.wd?{wd:u.wd}:{})})}}broadcast();return}
+  const an=el.closest('.an');if(an&&st.phase==='lobby'){const id=Number(an.dataset.id),a=st.cfg.anime;if(a.includes(id))a.splice(a.indexOf(id),1);else{a.push(id);if(!ANIME.some(x=>x.id===id)&&!st.cfg.extra.some(x=>x.id===id)){const u=READY.find(x=>x.id===id)||usedAnime().find(x=>x.id===id);if(u)st.cfg.extra.push({id,n:u.n,...(u.wd?{wd:{...u.wd}}:{}),...(u.g?{g:1}:{}),...(id===-4e8?{gens:[]}:{})})}}broadcast();return}
   const ub=el.closest('.undoB');if(ub){if(ub.dataset.sure)undoLast();else{ub.dataset.sure='1';ub.textContent='Tocca ancora per annullare';setTimeout(()=>{if(ub.isConnected&&ub.dataset.sure)updUndo()},3000)}return}
-  const ad=el.closest('.addA');if(ad){const id=Number(ad.dataset.id);if(!ANIME.some(a=>a.id===id)&&!st.cfg.extra.some(a=>a.id===id))st.cfg.extra.push({id,n:ad.dataset.n.slice(0,60)});rememberAnime({id,n:ad.dataset.n});if(!st.cfg.anime.includes(id))st.cfg.anime.push(id);broadcast();return}
+  const ad=el.closest('.addA');if(ad){const id=Number(ad.dataset.id),g=ad.dataset.g?1:0;if(!ANIME.some(a=>a.id===id)&&!st.cfg.extra.some(a=>a.id===id))st.cfg.extra.push({id,n:ad.dataset.n.slice(0,60),...(g?{g}:{}),...(id===-4e8?{gens:[]}:{})});rememberAnime({id,n:ad.dataset.n,...(g?{g}:{})});if(!st.cfg.anime.includes(id))st.cfg.anime.push(id);broadcast();return}
   const k=el.closest('.kick');if(k){const id=k.dataset.id;st.players=st.players.filter(p=>p.id!==id);if(!id.startsWith('l'))st.kicked.push(id);broadcast();return}
 });
 document.addEventListener('change',e=>{if(e.target.id==='forSel'){forPid=e.target.value;swapSel=null;stageKey='';render()}});
@@ -5663,7 +5813,7 @@ const QC=(()=>{
 window.__asta={QC,bioClean,toIt,BIOX,get st(){return st},end,judgePrompt,doAct,spin,broadcast,dbPool,lvAt,dbLoadImgs,imgsOf,storeGame,gamesIdx,downloadGame,loadGame,dbImg,DB,simScore};
 render();
 handleHash();
-const BUILD='2026-12-09e';
+const BUILD='2026-12-09h';
 /* Tocchi sicuri: se un tasto si e' appena spostato (lo schermo si e' aggiornato e ha spinto giu' o su i tasti)
    oppure sotto il dito e' cambiato tasto tra quando lo appoggi e quando lo alzi, quel tocco non conta:
    cosi' non si preme per sbaglio il tasto che e' scivolato al posto di quello voluto. */
