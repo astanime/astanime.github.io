@@ -587,7 +587,7 @@ let alDownT=0; // AniList spento: per qualche minuto non riprovo nemmeno, così 
 async function alQuery(query,variables){
   if(Date.now()<alDownT)return null;
   for(let i=0;i<3;i++){
-    let r;try{r=await fetch(AL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query,variables})})}catch{await sleep(1500);continue}
+    let r;try{r=await fetch(AL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query,variables}),signal:AbortSignal.timeout?AbortSignal.timeout(15000):undefined})}catch{await sleep(1500);continue}
     if(r.status===429){await sleep((Number(r.headers.get('Retry-After'))||3)*1000);continue}
     if(r.status===403){alDownT=Date.now()+180000;return null}
     if(r.status>=500){await sleep(1500);continue}
@@ -1118,7 +1118,7 @@ const OP_ID=21;
 const OP_ARCS=['Romance Dawn','Orange Town (Buggy)','Villaggio Syrup (Kuro)','Baratie','Arlong Park','Loguetown','Reverse Mountain','Whisky Peak','Little Garden','Isola di Drum','Alabasta','Jaya','Skypiea','Long Ring Long Land','Water Seven','Enies Lobby','Dopo Enies Lobby','Thriller Bark','Arcipelago Sabaody','Amazon Lily','Impel Down','Marineford','Dopo la guerra','Isola degli Uomini-Pesce','Punk Hazard','Dressrosa','Zou','Whole Cake Island','Reverie','Wano','Egghead'];
 /* Ogni riga: Titolo della pagina sulla wiki | nome mostrato ; arco di debutto ; potenza (0-100) al debutto, poi arco:potenza ;
    p = aspetto diverso prima del salto temporale, sN = forza mostrata davvero solo dall'arco N (99 = mai) */
-const OP_RAW=`Monkey D. Luffy|Rufy;0;22 1:24 4:31 7:36 10:47 12:52 14:61 17:63 20:66 21:68 23:78 25:86 27:89 29:97;p
+const OP_RAW=`Monkey D. Luffy|Rufy;0;22 1:24 2:28 4:31 7:36 10:50 12:52 14:58 15:65 17:66 20:67 23:78 25:86 27:89 29:98;p
 Shanks;0;98;s29
 Benn Beckman;0;91;s30
 Lucky Roux;0;82;s99
@@ -1135,7 +1135,7 @@ Rika;0;0
 Ririka;0;0
 Roronoa Zoro;0;23 2:24 4:29 8:34 10:44 12:49 14:56 15:60 17:62 23:77 25:84 27:86 29:93;p
 Gol D. Roger;0;100;s29
-Nami;1;8 12:10 14:14 15:16 23:27 27:30 29:34;p
+Nami;1;8 12:10 14:14 15:16 23:27 27:30 29:40;p
 Buggy;1;22 20:30 21:32 28:40;p
 Cabaji;1;17
 Mohji;1;14
@@ -1145,7 +1145,7 @@ Chouchou;1;2
 Gaimon|Gaimon (l'uomo nella cassa);1;2
 Usopp;2;7 12:12 14:16 15:20 23:30 25:34 29:38;p
 Kaya;2;0
-Kuro;2;27
+Kuro;2;26
 Jango;2;19
 Merry;2;1
 Sham;2;16
@@ -1173,7 +1173,7 @@ Bell-mère;4;12
 Genzo;4;7
 Nezumi;4;6
 Momoo;4;14
-Smoker;5;43 24:64;p
+Smoker;5;43 21:56 24:64;p
 Tashigi;5;18 10:21 24:44;p
 Monkey D. Dragon|Dragon;5;96;s99
 Ipponmatsu|Ipponmatsu (venditore di spade);5;2
@@ -1184,7 +1184,7 @@ Nefertari Vivi|Vivi;6;10
 Igaram;7;20
 Mr. 5;7;31
 Miss Valentine;7;24
-Nico Robin|Robin;7;40 23:58 27:61 29:67;p
+Nico Robin|Robin;7;40 23:58 27:61 29:70;p
 Dorry;8;41
 Brogy;8;41
 Mr. 3;8;32 20:33
@@ -1197,7 +1197,7 @@ Dalton;9;31
 Kureha|Dottoressa Kureha;9;12
 Hiriluk|Dottor Hiriluk;9;1
 Tony Tony Chopper|Chopper;9;20 10:26 15:32 23:48 29:55;p
-Portgas D. Ace|Ace;10;66 21:68
+Portgas D. Ace|Ace;10;66 21:70
 Mr. 1;10;40
 Miss Doublefinger;10;33
 Bentham|Bon Clay (Mr. 2);10;38 20:40
@@ -1210,7 +1210,7 @@ Kohza;10;8
 Toto;10;0
 Hina;10;42 28:55
 Terracotta;10;3
-Marshall D. Teach|Barbanera;11;60 21:88 22:93 29:95;s16
+Marshall D. Teach|Barbanera;11;60 20:67 21:88 22:93 29:95;s16
 Bellamy;11;30 25:40;p
 Sarquiss;11;19
 Montblanc Cricket;11;19
@@ -1218,7 +1218,7 @@ Masira;11;18
 Shoujou;11;18
 Jesus Burgess;11;50 25:64;s21
 Van Augur;11;50 25:63;s21
-Laffitte;11;50 25:62;s21
+Laffitte;11;50;s21
 Doc Q;11;42;s21
 Edward Newgate|Barbabianca;11;98;s21
 Donquixote Doflamingo|Doflamingo;11;80 24:84;s21
@@ -1247,7 +1247,7 @@ Hamburg;13;20
 Kuzan|Aokiji;13;92 24:93;s13
 Tonjit;13;0
 Iceburg;14;3;s14
-Rob Lucci|Lucci;14;60 30:80
+Rob Lucci|Lucci;14;64 30:80
 Kaku;14;54 30:74
 Kalifa;14;47
 Blueno;14;49
@@ -1257,7 +1257,7 @@ Tilestone;14;20
 Kokoro;14;3
 Chimney;14;0
 Zambai;14;12
-Franky;14;43 23:60 27:62 29:66;p
+Franky;14;43 15:49 23:60 25:64 29:70;p
 Monkey D. Garp|Garp;14;93 30:94;s21
 Tom;14;20
 Spandam;14;5
@@ -1279,7 +1279,7 @@ Perona;17;34 28:40;p
 Absalom;17;38
 Hogback;17;10
 Victoria Cindry|Cindry;17;26
-Ryuma;17;63
+Ryuma;17;60
 Oars;17;57
 Kumashi;17;12
 Lola;17;14
@@ -1297,7 +1297,7 @@ Capone Bege|Bege;18;56 27:69;p
 Jewelry Bonney|Bonney;18;54 28:64 30:72;p
 Urouge;18;56 29:68;p
 Borsalino|Kizaru;18;93
-Sentomaru;18;58
+Sentomaru;18;68 30:72
 Duval;18;14
 Camie;18;0
 Pappag;18;1
@@ -1317,10 +1317,10 @@ Emporio Ivankov|Ivankov;20;67
 Inazuma;20;52
 Jinbe;20;72 23:74 27:79 29:85;s21
 Shiryu;20;76 22:83
-Avalo Pizarro|Pizarro;20;66 22:74;s21
-Catarina Devon|Devon;20;64 22:72;s21
-Vasco Shot;20;65 22:72;s21
-Sanjuan Wolf;20;63 22:70;s21
+Avalo Pizarro|Pizarro;20;66;s21
+Catarina Devon|Devon;20;64;s21
+Vasco Shot;20;65;s21
+Sanjuan Wolf;20;55;s21
 Domino;20;20
 Squard;21;60
 Vista;21;80
@@ -1336,44 +1336,44 @@ Haruta;21;61
 Blenheim;21;62
 Fossa;21;63
 Tsuru;21;77;s21
-Momonga;21;68
-Onigumo;21;68
-Doberman;21;66
-Strawberry;21;65
-Bastille;21;65
-Dalmatian;21;64
-Lacroix;21;63
-John Giant;21;65
-Little Oars Jr.;21;67
+Momonga;21;62
+Onigumo;21;62
+Doberman;21;61
+Strawberry;21;60
+Bastille;21;60
+Dalmatian;21;59
+Lacroix;21;58
+John Giant;21;60
+Little Oars Jr.;21;58
 Curly Dadan|Dadan;22;14
 Bluejam;22;18
 Porchemy;22;12
 Dogra;22;6
 Magra;22;5
 Outlook III;22;2
-Hody Jones|Hody;23;66
-Dosun;23;50
-Zeo;23;50
-Daruma;23;48
-Ikaros Much;23;51
-Hyouzou;23;52
-Vander Decken IX|Vander Decken;23;55
-Neptune;23;56
-Fukaboshi;23;59
-Ryuboshi;23;54
-Manboshi;23;53
+Hody Jones|Hody;23;58
+Dosun;23;44
+Zeo;23;44
+Daruma;23;42
+Ikaros Much;23;45
+Hyouzou;23;46
+Vander Decken IX|Vander Decken;23;46
+Neptune;23;55
+Fukaboshi;23;55
+Ryuboshi;23;50
+Manboshi;23;49
 Shirahoshi;23;1
 Otohime;23;1
 Fisher Tiger;23;63
 Shyarly;23;3
 Megalo;23;22
-Wadatsumi;23;55
+Wadatsumi;23;45
 Charlotte Linlin|Big Mom;23;97;s27
-Pekoms;23;66;s27
-Tamago;23;65;s27
-Caesar Clown|Caesar;24;68
-Monet;24;62
-Vergo;24;76
+Pekoms;23;60;s27
+Tamago;23;58;s27
+Caesar Clown|Caesar;24;62
+Monet;24;55
+Vergo;24;72
 Smiley;24;45
 Brownbeard;24;25
 Kin'emon;24;68 29:75
@@ -1384,7 +1384,7 @@ Trebol;25;72
 Pica;25;73
 Sugar;25;10
 Gladius;25;60
-Señor Pink;25;62
+Señor Pink;25;60
 Machvise;25;61
 Dellinger;25;58
 Lao G;25;62
@@ -1395,7 +1395,7 @@ Viola;25;40
 Riku Dold III;25;18
 Kyros;25;75
 Rebecca;25;46
-Cavendish;25;74
+Cavendish;25;70
 Bartolomeo;25;66
 Hajrudin;25;66
 Ideo;25;64
@@ -1446,9 +1446,9 @@ Napoleon;27;50
 Aramaki|Ryokugyu;28;91;s29
 King;29;89
 Queen;29;87
-Sasaki;29;72
+Sasaki;29;68
 Who's-Who;29;79
-Black Maria;29;71
+Black Maria;29;68
 Ulti;29;73
 Page One;29;70
 Kozuki Oden|Oden;29;95;s29
@@ -1474,7 +1474,7 @@ York;30;5
 Shaka;30;5
 Pythagoras;30;5`;
 const DB={21:{w:'onepiece',arcs:OP_ARCS,raw:OP_RAW},
-1735:{w:'naruto',arcs:['Salvataggio del Kazekage','Ponte Tenchi (Sasuke)','Hidan e Kakuzu','Le Tre Code','Caccia a Itachi','Invasione di Pain','Summit dei Cinque Kage','Quarta Guerra: inizio','Quarta Guerra: il ritorno degli Edo Tensei','Quarta Guerra: finale'],raw:`Naruto Uzumaki|Naruto;0;28 2:34 5:58 7:72 8:86 9:95
+1735:{w:'naruto',arcs:['Salvataggio del Kazekage','Ponte Tenchi (Sasuke)','Hidan e Kakuzu','Le Tre Code','Caccia a Itachi','Invasione di Pain','Summit dei Cinque Kage','Quarta Guerra: inizio','Quarta Guerra: il ritorno degli Edo Tensei','Quarta Guerra: finale'],raw:`Naruto Uzumaki|Naruto;0;28 2:53 5:72 7:72 8:86 9:95
 Sasuke Uchiha|Sasuke;1;34 4:47 6:58 8:82 9:94
 Sakura Haruno|Sakura;0;16 8:30 9:36
 Kakashi Hatake|Kakashi;0;42 5:46 8:62 9:74
@@ -1498,7 +1498,7 @@ Ino Yamanaka|Ino;0;16
 Neji Hyūga|Neji;0;36
 Rock Lee;0;34
 Tenten;0;18
-Might Guy;0;46 8:90
+Might Guy;0;46 7:62 8:90
 Hinata Hyūga|Hinata;0;22 5:26
 Kiba Inuzuka|Kiba;0;22
 Shino Aburame|Shino;0;23
@@ -1511,7 +1511,7 @@ Jūgo|Jugo;4;38
 Karin;4;14
 Obito Uchiha|Tobi;2;48 6:76 8:90;s6 n8:Obito
 Zetsu;0;20
-Nagato|Pain;4;76
+Nagato|Pain;4;72
 Konan;4;52
 Killer B;4;70 8:76
 A (Fourth Raikage)|Raikage;6;68
@@ -1548,21 +1548,21 @@ Utakata;7;55
 Yagura Karatachi|Yagura;7;60
 Kurotsuchi;6;42
 Chōjūrō|Chojuro;6;40`},
-269:{w:'bleach',arcs:['Shinigami sostituto','Soul Society: ingresso','Soul Society: salvataggio','Arrancar','Hueco Mundo','Karakura finta','Fullbring','Guerra dei Mille Anni'],raw:`Ichigo Kurosaki|Ichigo;0;20 1:38 2:56 3:60 4:70 5:92 6:72 7:93
-Rukia Kuchiki|Rukia;0;30 4:40 7:68
+269:{w:'bleach',arcs:['Shinigami sostituto','Soul Society: ingresso','Soul Society: salvataggio','Arrancar','Hueco Mundo','Karakura finta','Fullbring','Guerra dei Mille Anni'],raw:`Ichigo Kurosaki|Ichigo;0;20 1:48 2:64 3:66 4:74 5:97 6:72 7:93
+Rukia Kuchiki|Rukia;0;30 4:50 7:68
 Orihime Inoue|Orihime;0;8 1:12 7:18
 Yasutora Sado|Chad;0;14 1:28 4:42 6:46 7:50
 Uryū Ishida|Uryu;0;22 1:36 4:46 7:72
 Kisuke Urahara|Urahara;0;72 5:78 7:82;s1
 Yoruichi Shihōin|Yoruichi;1;70 5:72 7:78
 Renji Abarai|Renji;1;44 4:52 7:72
-Byakuya Kuchiki|Byakuya;0;66 7:76;s2
-Kenpachi Zaraki|Kenpachi;1;70 7:88
+Byakuya Kuchiki|Byakuya;0;62 7:76;s2
+Kenpachi Zaraki|Kenpachi;1;50 4:70 7:88
 Gin Ichimaru|Gin;1;68 5:72
 Sōsuke Aizen|Aizen;1;20 2:86 5:97 7:98;s2
 Kaname Tōsen|Tosen;1;60 5:64
 Genryūsai Shigekuni Yamamoto|Yamamoto;2;92;s5
-Shunsui Kyōraku|Shunsui;2;76 7:82;s5
+Shunsui Kyōraku|Shunsui;2;76 5:80 7:82;s5
 Jūshirō Ukitake|Ukitake;2;70;s5
 Tōshirō Hitsugaya|Hitsugaya;2;62 7:76
 Rangiku Matsumoto|Rangiku;2;44
@@ -1592,10 +1592,10 @@ Yammy Llargo|Yammy;3;58 5:70
 Coyote Starrk|Starrk;5;80
 Barragan Louisenbairn|Barragan;5;78
 Tier Harribel|Harribel;5;74
-Nnoitra Gilga|Nnoitra;4;70
+Nnoitra Gilga|Nnoitra;4;67
 Szayelaporro Granz|Szayelaporro;4;62
 Zommari Rureaux|Zommari;4;60
-Aaroniero Arruruerie|Aaroniero;4;60
+Aaroniero Arruruerie|Aaroniero;4;50
 Neliel Tu Oderschvank|Nel;4;68
 Wonderweiss Margela|Wonderweiss;5;62
 Shinji Hirako|Shinji;3;68 7:70
@@ -1624,9 +1624,9 @@ Bambietta Basterbine|Bambietta;7;72
 Bazz-B;7;74
 Kirio Hikifune|Hikifune;7;70
 Senjumaru Shutara|Senjumaru;7;78`},
-813:{w:'dragonball',arcs:['Saiyan','Namecc','Freezer','Androidi','Cell','Majin Bu'],raw:`Goku;0;30 1:48 2:72 3:74 4:84 5:92
+813:{w:'dragonball',arcs:['Saiyan','Namecc','Freezer','Androidi','Cell','Majin Bu'],raw:`Goku;0;38 1:48 2:72 3:74 4:84 5:92
 Vegeta;0;40 1:46 2:56 3:72 4:76 5:90
-Gohan;0;14 1:36 2:40 4:88 5:86
+Gohan;0;14 1:36 2:40 4:88 5:90
 Piccolo;0;30 1:56 3:72 5:72
 Krillin;0;20 1:30 3:36
 Yamcha;0;16 3:22
@@ -1659,7 +1659,7 @@ Future Trunks|Trunks del futuro;3;72 4:80
 Android 19|C-19;3;56
 Dr. Gero|C-20 (Dr. Gelo);3;55
 Android 17|C-17;3;72
-Android 18|C-18;3;72 5:66
+Android 18|C-18;3;72
 Android 16|C-16;3;76
 Cell;4;80 4:86
 Cell Jr.|Cell Junior;4;76
@@ -1674,7 +1674,7 @@ Dabura;5;68
 Spopovich;5;30
 Yamu;5;30
 Majin Buu|Majin Bu;5;88
-Super Buu|Super Bu;5;94
+Super Buu|Super Bu;5;92
 Kid Buu|Bu puro;5;95
 Gotenks;5;90
 Vegito|Vegerot;5;97
@@ -1746,7 +1746,7 @@ Kokichi Muta|Mechamaru;3;50
 Masamichi Yaga|Yaga;0;44
 Yoshinobu Gakuganji|Gakuganji;3;50
 Utahime Iori|Utahime;3;40
-Mahito;2;64 6:76
+Mahito;2;64 6:68
 Jogo;1;76
 Hanami;3;70
 Dagon;6;72
@@ -1835,7 +1835,7 @@ Spider Demon (Father)|Demone ragno padre;3;32
 Kamanue;5;30
 Rokuro;5;40
 Swamp Demon|Demone della palude;1;22`},
-31964:{w:'myheroacademia',arcs:['Esame d\'ingresso','USJ','Festival sportivo','Stain (Hosu)','Esami finali','Campo estivo','Kamino','Licenza provvisoria','Shie Hassaikai','Festival della scuola','Endeavor e Hood','Allenamento congiunto','Liberazione Paranormale','Guerra finale'],raw:`Izuku Midoriya|Deku;0;10 2:24 3:30 7:40 8:50 11:62 12:66 13:90
+31964:{w:'myheroacademia',arcs:['Esame d\'ingresso','USJ','Festival sportivo','Stain (Hosu)','Esami finali','Campo estivo','Kamino','Licenza provvisoria','Shie Hassaikai','Festival della scuola','Endeavor e Hood','Allenamento congiunto','Liberazione Paranormale','Guerra finale'],raw:`Izuku Midoriya|Deku;0;10 2:24 3:30 5:38 7:42 8:66 11:66 12:66 13:90
 Katsuki Bakugo|Bakugo;0;34 5:40 8:46 12:60 13:80
 Shoto Todoroki|Todoroki;0;38 7:46 12:62 13:76
 Ochaco Uraraka|Uraraka;0;14 12:28
@@ -1855,7 +1855,7 @@ Mezo Shoji|Shoji;0;20
 Rikido Sato|Sato;0;18
 Koji Koda|Koda;0;10
 Toru Hagakure|Hagakure;0;8
-All Might;0;92 6:88 7:5;s1
+All Might;0;92 6:94 7:5;s1
 Shota Aizawa|Aizawa;0;44 13:46
 Present Mic;1;34
 Midnight;2;30
@@ -1877,12 +1877,12 @@ Twice;5;34 12:58
 Mr. Compress;5;34
 Spinner;5;24 13:56
 Magne;5;36
-Muscular;5;50
+Muscular;5;46
 Moonfish;5;40
 Mustard;5;16
 Stain;3;50
 Kurogiri;1;44
-Overhaul;8;70
+Overhaul;8;66
 Mirio Togata|Mirio;7;66 13:70
 Tamaki Amajiki|Tamaki;7;54
 Nejire Hado|Nejire;7;50
@@ -1907,9 +1907,9 @@ Mt. Lady;0;40
 Kamui Woods;0;38
 Gang Orca;7;52
 Nana Shimura;8;60;s99`},
-11061:{w:'hunterxhunter',arcs:['Esame Hunter','Famiglia Zoldyck','Torre Celeste','Yorknew City','Greed Island','Formichimere','Elezioni'],raw:`Gon Freecss|Gon;0;20 2:30 4:46 5:56
+11061:{w:'hunterxhunter',arcs:['Esame Hunter','Famiglia Zoldyck','Torre Celeste','Yorknew City','Greed Island','Formichimere','Elezioni'],raw:`Gon Freecss|Gon;0;20 2:30 4:46 5:60
 Killua Zoldyck|Killua;0;34 2:38 4:50 5:64
-Kurapika;0;18 3:70 6:72
+Kurapika;0;18 3:72 6:72
 Leorio Paradinight|Leorio;0;10 6:16
 Hisoka Morow|Hisoka;0;72 4:76
 Illumi Zoldyck|Illumi;0;76
@@ -1964,7 +1964,7 @@ Pariston Hill|Pariston;6;50;s99
 Ging Freecss|Ging;6;88;s99
 Mito Freecss|Mito;0;0
 Cluck;6;40`},
-16498:{w:'attackontitan',arcs:['Caduta di Shiganshina','Trost','Gigante femmina','Clash dei giganti','Rivolta','Ritorno a Shiganshina','Marley','Guerra per Paradis','Finale'],raw:`Eren Yeager|Eren;0;10 1:50 3:56 5:58 6:80 8:99
+16498:{w:'attackontitan',arcs:['Caduta di Shiganshina','Trost','Gigante femmina','Clash dei giganti','Rivolta','Ritorno a Shiganshina','Marley','Guerra per Paradis','Finale'],raw:`Eren Yeager|Eren;0;10 1:50 2:68 6:80 8:99
 Mikasa Ackerman|Mikasa;0;40 1:62 5:72 8:78
 Armin Arlert|Armin;0;8 5:76 8:80
 Levi|Levi Ackerman;2;90 5:92
@@ -1975,7 +1975,7 @@ Connie Springer|Connie;1;24 6:36
 Sasha Blouse|Sasha;1;28
 Reiner Braun|Reiner;1;24 3:70 6:74
 Bertholdt Hoover|Bertholdt;1;24 3:82
-Annie Leonhart|Annie;1;46 2:72 8:74
+Annie Leonhart|Annie;1;46 2:68 8:74
 Historia Reiss|Historia;1;14
 Ymir;1;20 3:56
 Marco Bott|Marco;1;20
@@ -1986,7 +1986,7 @@ Keith Shadis|Shadis;1;26
 Dot Pixis|Pixis;1;20;s99
 Kenny Ackerman|Kenny;4;80
 Rod Reiss|Rod Reiss;4;6 4:60
-Zeke Yeager|Zeke;3;84
+Zeke Yeager|Gigante Bestia;3;84;n6:Zeke
 Pieck Finger|Pieck;6;58
 Porco Galliard|Porco;6;62
 Marcel Galliard|Marcel;5;30;s99
@@ -2034,7 +2034,7 @@ Watchdog Man;3;72
 Blast;3;96;s4
 Garou;3;56 4:92
 Boros;2;90
-Deep Sea King|Re del Mare Profondo;1;48
+Deep Sea King|Re del Mare Profondo;1;56
 Carnage Kabuto;0;46
 Vaccine Man;0;40
 Orochi;4;84
@@ -2058,7 +2058,7 @@ Golden Ball;2;30
 Do-S;4;54
 Amai Mask;1;70
 Bofoi;2;70`},
-44511:{w:'chainsaw-man',arcs:['Introduzione','Diavolo Pipistrello','Diavolo Eternità','Katana Man','Ragazza Bomba (Reze)','Assassini internazionali','Diavolo Pistola','Finale della prima parte'],raw:`Denji;0;30 2:38 4:50 7:70
+44511:{w:'chainsaw-man',arcs:['Introduzione','Diavolo Pipistrello','Diavolo Eternità','Katana Man','Ragazza Bomba (Reze)','Assassini internazionali','Diavolo Pistola','Finale della prima parte'],raw:`Denji;0;30 2:38 4:62 7:70
 Pochita;0;99;s7
 Power;0;28 4:32 7:40
 Aki Hayakawa|Aki;0;30 3:42
@@ -2135,8 +2135,8 @@ Jerso;3;28
 Tim Marcoh|Marcoh;1;10
 Basque Grand;3;48;s99
 Greed (Ling)|Greed-Ling;5;72`},
-14719:{w:'jojo',arcs:['Phantom Blood','Battle Tendency','Stardust Crusaders','Diamond is Unbreakable','Vento Aureo','Stone Ocean'],raw:`Jonathan Joestar|Jonathan;0;30
-Dio Brando|Dio;0;40 2:94
+14719:{w:'jojo',arcs:['Phantom Blood','Battle Tendency','Stardust Crusaders','Diamond is Unbreakable','Vento Aureo','Stone Ocean'],raw:`Jonathan Joestar|Jonathan;0;44
+Dio Brando|Dio;0;40 2:88
 Robert E. O. Speedwagon|Speedwagon;0;8
 Will A. Zeppeli|Zeppeli;0;36
 Erina Pendleton|Erina;0;0
@@ -2151,7 +2151,7 @@ Wamuu;1;64
 Esidisi;1;62
 Kars;1;72
 Santana;1;46
-Jotaro Kujo|Jotaro;2;86 3:88 5:86
+Jotaro Kujo|Jotaro;2;90
 Muhammad Avdol|Avdol;2;62
 Noriaki Kakyoin|Kakyoin;2;58
 Jean Pierre Polnareff|Polnareff;2;62 4:66
@@ -2165,11 +2165,11 @@ Telence T. D'Arby|Terence D'Arby;2;50
 Pet Shop;2;66
 Oingo;2;20
 Boingo;2;30
-Josuke Higashikata|Josuke;3;70
+Josuke Higashikata|Josuke;3;76
 Okuyasu Nijimura|Okuyasu;3;64
 Koichi Hirose|Koichi;3;30 3:58
 Rohan Kishibe|Rohan;3;56
-Yoshikage Kira|Kira;3;84
+Yoshikage Kira|Kira;3;76
 Shigekiyo Yangu|Shigechi;3;40
 Keicho Nijimura|Keicho;3;44
 Akira Otoishi|Akira Otoishi;3;62
@@ -2195,7 +2195,7 @@ Emporio Alniño|Emporio;5;10
 Enrico Pucci|Pucci;5;80 5:96`},
 34572:{w:'blackclover',arcs:['Esame e Tori Neri','Dungeon','Occhio della Notte Bianca','Reame di Diamante e Raid','Torneo reale','Reincarnazione degli elfi','Regno di Spade'],raw:`Asta;0;20 2:34 5:56 6:78
 Yuno;0;24 2:36 5:58 6:80
-Noelle Silva|Noelle;0;14 4:34 6:60
+Noelle Silva|Noelle;0;14 4:34 6:66
 Yami Sukehiro|Yami;0;64 6:70
 Magna Swing|Magna;0;16 6:50
 Luck Voltia|Luck;0;24 6:52
@@ -2236,13 +2236,13 @@ Secre Swallowtail|Secre;0;6 6:40
 Henry Legolant|Henry;4;26
 Kahono;4;20
 Zagred;5;84
-Dante Zogratis|Dante;6;88
-Vanica Zogratis|Vanica;6;86
-Zenon Zogratis|Zenon;6;86
+Dante Zogratis|Dante;6;84
+Vanica Zogratis|Vanica;6;80
+Zenon Zogratis|Zenon;6;80
 Lucifero;6;98
 Liebe;2;60 6:70
 Lumiere Silvamillion Clover|Lumiere;5;70;s99`},
-6702:{w:'fairytail',arcs:['Inizio (Macao)','Lullaby','Isola di Galuna','Phantom Lord','Torre del Paradiso','Battaglia di Fairy Tail','Oración Seis','Edolas','Isola Tenrou','Grandi Giochi di Magia','Tartaros','Avatar e Alvarez'],raw:`Natsu Dragneel|Natsu;0;22 4:34 8:54 9:62 10:72 11:88
+6702:{w:'fairytail',arcs:['Inizio (Macao)','Lullaby','Isola di Galuna','Phantom Lord','Torre del Paradiso','Battaglia di Fairy Tail','Oración Seis','Edolas','Isola Tenrou','Grandi Giochi di Magia','Tartaros','Avatar e Alvarez'],raw:`Natsu Dragneel|Natsu;0;22 1:30 3:31 4:54 5:54 6:56 8:56 9:62 10:72 11:88
 Lucy Heartfilia|Lucy;0;8 9:24 11:40
 Happy;0;2
 Gray Fullbuster|Gray;0;20 2:26 9:52 10:66 11:76
@@ -2260,7 +2260,7 @@ Juvia Lockser|Juvia;3;28 9:44
 Levy McGarden|Levy;0;10
 Gildarts Clive|Gildarts;8;80
 Mystogan;0;56;s7
-Jellal Fernandes|Jellal;4;66 9:72
+Jellal Fernandes|Jellal;4;54 9:72
 Ultear Milkovich|Ultear;8;62
 Meredy;8;36
 Zeref Dragneel|Zeref;8;96;s11
@@ -2306,7 +2306,7 @@ Evergreen;5;30
 Romeo Conbolt|Romeo;0;4 9:20
 Macao Conbolt|Macao;0;14
 Wakaba Mine|Wakaba;0;10`},
-52299:{w:'solo-leveling',arcs:['Dungeon doppio','Ricomincio (missioni)','Cambio di classe','Gate rosso','Castello dei demoni','Isola di Jeju','Finale'],raw:`Sung Jinwoo|Jinwoo;0;4 1:20 2:44 3:56 4:64 5:80 6:98
+52299:{w:'solo-leveling',arcs:['Dungeon doppio','Ricomincio (missioni)','Cambio di classe','Gate rosso','Castello dei demoni','Isola di Jeju','Finale'],raw:`Sung Jinwoo|Jinwoo;0;4 1:20 2:44 3:56 4:64 5:84 6:99
 Yoo Jinho|Jinho;2;10
 Cha Hae-In|Cha Hae-In;2;66
 Choi Jong-In|Choi Jong-In;2;66
@@ -2333,7 +2333,7 @@ Tusk;4;54
 Bellion;6;92
 Kaisel;4;50
 Baran;4;60
-Antares;6;99
+Antares;6;98
 Ashborn;6;99;s99
 Kamish;5;86;s99
 Esil Radiru|Esil;4;46
@@ -2376,7 +2376,7 @@ Gudrid;3;4
 Atli;3;10
 Fox;2;16`},
 52991:{w:'frieren',arcs:['L\'inizio del viaggio','Aura la Ghigliottina','Esame di mago di prima classe','Verso nord (dopo l\'esame)'],raw:`Frieren;0;86
-Fern;0;48 2:58
+Fern;0;48 1:56 2:58
 Stark;0;46 1:52 3:56
 Himmel;0;80;s99
 Heiter;0;40;s99
@@ -2385,7 +2385,7 @@ Sein;0;40
 Flamme;0;84;s99
 Serie;2;96;s99
 Aura|Aura la Ghigliottina;1;72
-Lügner|Lugner;1;58
+Lügner|Lugner;1;55
 Linie;1;54
 Draht;1;46
 Qual;0;58
@@ -2437,11 +2437,12 @@ const dbByTitle=(id,o,t)=>DB[id].chars.find(x=>x.title===t&&x.deb<=o.arc)||DB[id
 function dbFind(id,o,name){name=name.trim().toLowerCase();return DB[id].chars.find(x=>x.deb<=o.arc&&(nameAt(x,o.arc).toLowerCase()===name||shortN(nameAt(x,o.arc)).toLowerCase()===name))}
 /* immagini dalle wiki dei fan (Fandom), salvate sul telefono */
 const imgCache={};
-const imgsOf=w=>imgCache[w]||(imgCache[w]=(()=>{try{return JSON.parse(localStorage.getItem('asta-img3-'+w)||'{}')||{}}catch{return {}}})());
-const saveImgs=w=>{try{localStorage.setItem('asta-img3-'+w,JSON.stringify(imgsOf(w)))}catch{}};
+const imgsOf=w=>imgCache[w]||(imgCache[w]=(()=>{try{return JSON.parse(localStorage.getItem('asta-img4-'+w)||'{}')||{}}catch{return {}}})());
+const saveImgs=w=>{try{localStorage.setItem('asta-img4-'+w,JSON.stringify(imgsOf(w)))}catch{}};
 async function wikiApi(w,params){
   const u=`https://${w}.fandom.com/api.php?`+new URLSearchParams({...params,format:'json',origin:'*'});
-  for(let i=0;i<3;i++){try{const r=await fetch(u);if(r.ok)return await r.json()}catch{}await sleep(1200)}
+  // tempo massimo 12 s per richiesta: una risposta che non arriva mai bloccava il caricamento della partita
+  for(let i=0;i<3;i++){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),12000);try{const r=await fetch(u,{signal:ac.signal});if(r.ok){const j=await r.json();clearTimeout(t);return j}}catch{}clearTimeout(t);await sleep(1200)}
   return null;
 }
 const BADF=/manga|chapter|volume|cover|color ?spread|sbs|databook|vivre|game|card|figure|statue|merch|logo|icon|flag|symbol|jolly|signature|novel|fan ?art|concept|sketch|warriors|dlc|bounty ?rush|treasure ?cruise|burning ?blood|world ?seeker|odyssey|render|live[ _-]?action|netflix|film|movie|stampede|ova\b|ultimate|xenoverse|budokai|kakarot|legends|dokkan|tenkaichi|storm|blazing|ninja ?voltage|brave ?souls|heroes|card|puzzle|mobile|gacha|\bss\d|promo|poster|key ?visual|visual|chibi|sd\b|cosplay|toy|plush|nendoroid|\.svg|\.gif/i;
@@ -2463,14 +2464,87 @@ const ERA={21:[23,/pre[ _-]?time[ _-]?skip/i],269:[6,/pre[ _-]?time[ _-]?skip|be
 for(const [id,[ts,re]] of Object.entries(ERA))if(DB[id]){DB[id].ts=ts;DB[id].era=re}
 // chi può avere un aspetto diverso prima del salto: chi è segnato a mano (p) oppure, se l'anime non ha segni, chiunque compaia prima
 // immagini con più personaggi, scene o corpi: mai
+/* altri file da scartare sempre: videogiochi (Ultimate Ninja Storm, Naruto Online…), webcomic/webtoon, manga a colori,
+   copertine, illustrazioni per anniversari e spin-off, schermate di gruppo, viste di spalle */
+const BADF2=/\b(n?unsr|nuns?\d?|nsun|nxb)|\bol\b|departs|final[ _-]?moment|sealed|\bdies\b|dying|transformation|\bbiju\b|funeral|grave|'s[ _-](sword|weapon|blade|ship|house|ashes)|webcomic|web[ _-]?comic|webtoon|ragnarok|spine|colou?r[ _-]?v\d|full[ _-]?colou?r|digitally|back[ _-]?facing|artwork|anniversary|all'?s[ _-]?justice|vigilantes|golden[ _-]?age|\bbbs|\bbkb|\bftb|\bdds|\bmib|\bch\.?[ _-]?\d|shadow[ _-]?clones|all .* forms|forms\b|appearances/i;
+/* file del manga riconoscibili dal nome (Bleach: numero del capitolo all'inizio, senza «Ep») */
+const MANGA_F={269:/^\d{2,3}[ _]?[A-Za-z]/};
+const SCENE=/\b(attacks?|saves?|cries|crying|using|uses|pokes?|sealing|fights?|fighting|kills?|defeats?|meets?|talks?|talking|confronts?|senses|declares|being|taking|moves|hit|hits|arrives?|returns?|stops?|smiles?|laughs?|reveals?|protects?|tells?|asks?|attempts?|tries|entrance|appears|slash(es)?|torn|stabs?|stabbed|vs|emerges?|incinerat\w*|restored|rescued?|awakens?|unleash\w*|blocks?|dodges?|grabs?|catches?|destroys?|friends|allies|comrades|training|trains|battle|surrounded|leaves|leaving|goodbye|farewell|scolds|investigates|healed|hurt|apologizes|explains|elbows|punch|takes)\b/;
+const AGEW=/\b(genin|academy|young|younger|kid|child|childhood|early|teen|teenage|past|flashback|old|baby|infant|elderly)\b/i;
+/* EPOCA DI UN'IMMAGINE (arco a cui appartiene) letta dal nome del file: ogni wiki la scrive a modo suo.
+   ERA_R: [arco, parole] (vale il più alto che corrisponde); ERA_N: [espressione con un numero, funzione numero→arco].
+   -1 = prima del primo arco del gioco (va bene ma è la meno vicina); 99 = dopo la fine coperta dal gioco (mai). */
+const stepAt=(st)=>n=>{let a=-1;for(let i=0;i<st.length;i++)if(n>=st[i])a=i;return a};
+const ERA_R={
+  1735:[[-1,/part[ _-]?(i|1)\b|\bp1\b|part[ _-]?one|chunin|first[ _-]?anime/i],[0,/part[ _-]?(ii|2)\b|shipp?[uū]den|newshot|\bfull\b|fullbody/i],[7,/allied[ _-]?shinobi|\bwar\b|fourth[ _-]?(great[ _-]?)?ninja/i],[99,/boruto|new[ _-]?era|the[ _-]?last|part[ _-]?(iii|3)\b|blank[ _-]?period|adult|epilogue/i]],
+  269:[[99,/nbfh|no[ _-]?breaths|hell[ _-]?arc|post[ _-]?war/i],[-1,/^-\d/],[3,/arrancar/i],[4,/hueco|las[ _-]?noches/i],[5,/karakura[ _-]?(town[ _-]?)?(battle|fake)|fake[ _-]?karakura/i],[6,/fullbring|xcution/i],[7,/tybw|thousand[ _-]?year|quincy[ _-]?war|vandenreich|sternritter/i]],
+  11061:[[0,/\bhe\b|hunter[ _-]?exam/i],[2,/\bha\b|heavens?[ _-]?arena/i],[3,/\byc\b|yorknew/i],[4,/\bgi\b|greed[ _-]?island/i],[5,/\bca\b|chimera/i],[6,/\bhce\b|election/i]],
+  6702:[[0,/x78\d/i],[9,/x791|grand[ _-]?magic|\bgmg\b|time[ _-]?skip/i],[10,/tartaros/i],[11,/x792|alvarez/i],[99,/x79[3-9]|100[ _-]?years?|hundred[ _-]?years?/i]],
+  31964:[[13,/final[ _-]?war/i],[12,/paranormal|liberation/i],[99,/post[ _-]?(final[ _-]?)?war|epilogue/i]],
+  34572:[[6,/after[ _-]?(the[ _-]?)?time[ _-]?skip|heart[ _-]?kingdom|spade/i]],
+  37521:[[2,/\bs2\b|season[ _-]?2|farm|slave/i],[3,/eastern|expedition|baltic|journey/i],[4,/vinland[ _-]?arc/i]],
+  40748:[[6,/shibuya/i],[7,/culling/i],[8,/original|heian|true[ _-]?form|shinjuku/i]],
+  44511:[[4,/reze/i]],
+  813:[[-1,/\bdb[ _-]?ep/i]],
+  16498:[[6,/character image\.(png|jpe?g)$/i]]};
+const ERA_N={
+  // Jujutsu Kaisen: «(Anime 2)», «(Anime 3)», «(Anime 4)» = disegni delle stagioni successive (2ª parte 1 = passato di Gojo, Shibuya, Culling Game): per sicurezza dall'arco più tardo possibile
+  40748:[[/\(anime[ _](\d)\)/i,n=>n>=4?7:n===3?6:n===2?5:null]],
+  269:[[/\bep[ _-]?(\d+)/i,stepAt([1,21,42,110,132,215,343,367])],[/^(\d{1,3})(?=[a-z])/i,n=>n>=686?99:stepAt([1,71,118,183,239,316,424,480])(n)]],
+  11061:[[/\bep[ _-]?(\d+)|^(\d+) - /i,stepAt([1,22,27,37,59,76,137])]],
+  813:[[/dbz[ _-]?(?:ep(?:isode)?\.?)[ _-]?(\d+)/i,stepAt([1,36,75,118,140,195])]],
+  30694:[[/(?:dbs|super)[ _-]?ep(?:isode)?\.?[ _-]?(\d+)/i,stepAt([1,15,28,47,77])]],
+  16498:[[/\((8[4-6]\d)\)/,n=>n<850?0:n<854?1:6]],
+  31964:[[/\bs([1-7])\b/i,n=>({1:0,2:2,3:5,4:8,5:10,6:12,7:13})[n]]]};
+function eraOf(id,f){let e=null;const b=String(f||'');
+  for(const [a,re] of ERA_R[id]||[])if(re.test(b))e=e==null?a:Math.max(e,a);
+  for(const [re,fn] of ERA_N[id]||[]){const m=b.match(re);if(m){const v=fn(+(m[1]||m[2]));if(v!=null)e=e==null?v:Math.max(e,v)}}
+  return e}
+const noAcc=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+/* punteggio di un file come immagine del personaggio a quell'arco (-99 = scartato) */
+function imgScore(id,c,f,arc){
+  const b=String(f||'').replace(/^[^:]*:/,'').replace(/_/g,' '),bs=b.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/(\d)([A-Za-z])/g,'$1 $2'),l=noAcc(bs),nm=noAcc(shortN(c.title));
+  if(!/\.(png|jpe?g|webp)$/.test(l)||BADF.test(b)||BADF2.test(bs)||MULTI.test(bs)||otherIn(id,c,bs)||otherAll(id,c,bs)||MANGA_F[id]?.test(b))return -99;
+  const ag=l.match(AGEW);if(ag&&!nm.includes(ag[1]))return -99;
+  if(ANIME_ONLY[id]&&!/anime/.test(l))return -99;
+  const ce=cEnd(id,c,b),e=ce!=null?ce:eraOf(id,b);if((e!=null&&e>arc)||(ce==null&&isLate(id,b,arc)))return -99;
+  const al=noAcc((c.n||'')+' '+(REALN[id]?.[c.title]||''));
+  const toks=(nm+' '+al).split(/[ -]/).filter(t=>t.length>=3);let sc=toks.some(t=>l.includes(t))?3:-3;if(/'s\b/.test(l)||SCENE.test(l))sc-=5;{const stem=l.replace(/\d*\.(png|jpe?g|webp)$/,'').trim();if(toks.some(t=>stem===t||(stem.startsWith(t+' ')&&stem.split(' ').length<=2)))sc+=2}
+  if(/anime/.test(l))sc+=4;
+  if(/infobox|portrait|profile|design|character image|full ?body|appearance|mugshot|newshot/.test(l))sc+=4;
+  if(/manga|colou?r|webtoon/.test(l))sc-=6;
+  if(e!=null&&e>=0)sc+=2+3*(e+1)/(arc+1);
+  // nome del file «semplice» (Ep266IchigoKurosaki, Rangiku profile) meglio di uno che descrive una scena (ExtraPupils, BankaiZankaNoTachi)
+  {const ex=l.replace(/\.(png|jpe?g|webp)$/,'').split(/[^a-z]+/).filter(w=>w.length>=2&&!toks.includes(w)&&!/^(ep|episode|anime|profile|infobox|portrait|design|appearance|full|body|fullbody|option|opt|original|new|shot|mugshot|newshot|image|character|time|skip|timeskip|pre|post|season|part|front|view|face|close|closeup|render|official|art|concept|card|icon|tv|sd|hd|the|of|in|no)$/.test(w));sc-=Math.min(4,ex.length)}
+  if(/\b(scarred|injured|wounded|bloodied|bloody|slashed|bifurcated|bandaged|beaten|unconscious|threatens|hollow|corpse|naked|nude|shocked|surprised|angry|crazed|mad|insane)\b/.test(l))sc-=5;
+  return sc}
 const MULTI=/\b(with|and|vs\.?|versus|meets|meeting|hits|hitting|kills|killing|killed|attacks|attacking|holding|carrying|hugging|fights?|fighting|battle|defeats?|defeated|death|dead|corpse|head|heads|body of|father|mother|brother|sister|son|daughter|wife|husband|parents|grandfather|grandmother|master|mentor|subordinates?|underlings?|arrives|team|group|family|crew)\b|&|\+/i;
-const otherIn=(id,c,f)=>{const d=DB[id];if(!d._nk){d._nk=d.chars.map(x=>[x,shortN(x.title).toLowerCase().split(' ')[0]]).filter(([,k])=>k.length>=4)}const l=f.toLowerCase(),me=shortN(c.title).toLowerCase();return d._nk.some(([x,k])=>x!==c&&!me.includes(k)&&new RegExp('\\b'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(l))};
+const otherIn=(id,c,f)=>{const d=DB[id];if(!d._nk){d._nk=d.chars.map(x=>[x,shortN(x.title).toLowerCase().split(' ')[0]]).filter(([,k])=>k.length>=4).map(([x,k])=>[x,k,new RegExp('\\b'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b')])}const l=f.toLowerCase(),me=shortN(c.title).toLowerCase();return d._nk.some(([x,k,re])=>x!==c&&!me.includes(k)&&re.test(l))};
+// anche i cognomi degli altri (es. «HitsugayaRangiku»): solo nella scelta per arco, parole di almeno 5 lettere
+const otherAll=(id,c,f)=>{const d=DB[id];if(!d._na){d._na=d.chars.map(x=>[x,noAcc(shortN(x.title)).split(/[ -]/).filter((k,i)=>k.length>=4||(i===0&&k.length>=3)).map(k=>[k,new RegExp('\\b'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b')])])}const l=noAcc(f),me=noAcc(c.title+' '+(c.n||'')+' '+(REALN[id]?.[c.title]||''));return d._na.some(([x,ks])=>x!==c&&ks.some(([k,re])=>!me.includes(k)&&re.test(l)))};
+// file che è un ritratto: «profile», «infobox»… oppure solo il nome (Ep21GinIchimaru)
+/* ritratto di AniList come riserva: solo all'ultimo arco (AniList mostra l'aspetto più recente: prima sarebbe uno spoiler)
+   e non per Bleach (lì sono disegni del manga) */
+const alOK=(id,arc)=>arc!==true&&id!==21&&id!==269&&!ANIME_ONLY[id]&&arc>=lastArc(id);
+/* L'attacco dei giganti: «character image» è l'immagine della stagione di Marley, ma per chi muore prima
+   è l'aspetto che aveva fino alla morte: vale da quell'arco (Erwin senza braccio solo dal suo ultimo arco, ecc.) */
+const CEND={16498:{'Erwin Smith':4,'Bertholdt Hoover':5,'Marco Bott':1,'Hannes':0,'Carla Yeager':0,'Kenny Ackerman':4,'Rod Reiss':4,'Marcel Galliard':5,'Mike Zacharias':2,'Petra Ral':2,'Oluo Bozado':2,'Moblit Berner':2,'Frieda Reiss':4,'Uri Reiss':5,'Dina Fritz':5}};
+const cEnd=(id,c,f)=>{const v=CEND[id]?.[c.title];return v!=null&&/character[ _]image/i.test(String(f))?v:null};
+/* nomi veri degli eroi (le wiki li usano nei nomi dei file). Niente nomi che sono una rivelazione della storia (Dabi) */
+const REALN={31964:{'Endeavor':'Enji Todoroki','Mirko':'Rumi Usagiyama','Hawks':'Keigo Takami','Fat Gum':'Taishiro Toyomitsu','Sir Nighteye':'Mirai Sasaki','Ryukyu':'Ryuko Tatsuma','Gang Orca':'Kugo Sakamata','Star and Stripe':'Cathleen Bate','Lady Nagant':'Kaina Tsutsumi','Re-Destro':'Rikiya Yotsubashi','Gentle Criminal':'Danjuro Tobita','La Brava':'Manami Aiba','Overhaul':'Kai Chisaki','All Might':'Toshinori Yagi','Eraser Head':'Shota Aizawa','Present Mic':'Hizashi Yamada','Midnight':'Nemuri Kayama','Best Jeanist':'Tsunagu Hakamata','Mt. Lady':'Yu Takeyama','Edgeshot':'Shinya Kamihara','Gran Torino':'Sorahiko Torino'}};
+/* wiki che scrivono «(Anime)» nel nome dei file dell'anime: gli altri sono del manga */
+const ANIME_ONLY={40748:1};
+const isPortrait=(c,f)=>{const l=noAcc(String(f).replace(/^[^:]*:/,'').replace(/_/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/(\d)([A-Za-z])/g,'$1 $2')).replace(/\.(png|jpe?g|webp)$/,'');
+  if(/infobox|portrait|profile|design|mugshot|appearance|full ?body/.test(l))return true;const nm=noAcc(shortN(c.title)+' '+(c.n||'')).split(/[ -]/);
+  return l.split(/[^a-z]+/).filter(w=>w.length>=2&&!/^(ep|anime|season|part)$/.test(w)).every(w=>nm.includes(w))};
 const mayChange=(d,c)=>d.ts!=null&&c.deb<d.ts;
 async function dbLoadImgs(id,list,arc,onStep,name){
   const w=DB[id].w,im=imgsOf(w),d0=DB[id];
+  {const ax=ARCIMG[w]||{},al=list.filter(c=>ax[c.title]?.[1]&&!/^https:/.test(ax[c.title][1])&&im['ax:'+c.title]!==ax[c.title][1]);if(al.length){const th=await wikiThumbs(w,al.map(c=>ax[c.title][1]));for(const c of al){const u=th[ax[c.title][1]];if(u){im['a:'+c.title]=u;im['ax:'+c.title]=ax[c.title][1]}}saveImgs(w)}}
   {const fx=IMGFIX[w]||{},fl=list.filter(c=>fx[c.title]&&im['fx:'+c.title]!==fx[c.title]);if(fl.length){const th=await wikiThumbs(w,fl.map(c=>fx[c.title]));for(const c of fl){const u=th[fx[c.title]];if(u){im[c.title]=u;im['fx:'+c.title]=fx[c.title];delete im['p:'+c.title]}}saveImgs(w)}}
   // 1) immagine della scheda: va bene se è dell'anime (non del manga)
-  const need=list.filter(c=>!im[c.title]);const deep=[];
+  // wiki con immagini del webtoon/manga invece che dell'anime: si parte dall'immagine ufficiale di AniList
+  const need=ALFIRST[w]?[]:list.filter(c=>!im[c.title]);const deep=[];
   for(let i=0;i<need.length;i+=40){
     onStep&&onStep(`Scarico le immagini di ${name}… ${Math.min(i+40,need.length)}/${need.length}`);
     const part=need.slice(i,i+40);
@@ -2480,7 +2554,8 @@ async function dbLoadImgs(id,list,arc,onStep,name){
     const byT={};for(const p of Object.values(d.query.pages||{}))byT[p.title]=p;
     for(const c of part){let t=c.title;for(let k=0;k<3&&map[t];k++)t=map[t];const pg=byT[t];c._t=t;
       const nm=pg?.pageimage||'',src=pg?.thumbnail?.source||'';
-      if(src&&!BADF.test(nm)&&!MULTI.test(nm.replace(/_/g,' '))&&!otherIn(id,c,nm)&&(/anime/i.test(nm)||!d0.manga))im[c.title]=src;else{c._pi=BADF.test(nm)||/manga/i.test(nm)?'':src;deep.push(c)}}
+      const nb=nm.replace(/_/g,' '),ag=nb.match(AGEW);
+      if(src&&!BADF.test(nm)&&!BADF2.test(nb)&&!(ag&&!noAcc(c.title).includes(ag[1].toLowerCase()))&&!MULTI.test(nb)&&!otherIn(id,c,nm)&&!MANGA_F[id]?.test(nm)&&(/anime/i.test(nm)||!(d0.manga||ANIME_ONLY[id])))im[c.title]=src;else{c._pi=BADF.test(nm)||/manga/i.test(nm)||MANGA_F[id]?.test(nm)||(ANIME_ONLY[id]&&!/anime/i.test(nm))?'':src;deep.push(c)}}
   }
   saveImgs(w);
   // 2) per gli altri cerco tra le immagini della pagina quella dell'anime
@@ -2489,10 +2564,11 @@ async function dbLoadImgs(id,list,arc,onStep,name){
     await pool4(deep,async c=>{
       onStep&&onStep(`${name}: cerco le immagini dell'anime… ${++n}/${deep.length}`);
       const d=await wikiApi(w,{action:'query',prop:'images',imlimit:'max',redirects:'1',titles:c._t||c.title});
-      const files=Object.values(d?.query?.pages||{}).flatMap(p=>(p.images||[]).map(x=>x.title)).filter(f=>!BADF.test(f)&&/\.(png|jpe?g|webp)$/i.test(f));
+      if(!d?.query){c._fail=1;return}
+      const files=Object.values(d?.query?.pages||{}).flatMap(p=>(p.images||[]).map(x=>x.title)).filter(f=>!BADF.test(f)&&!BADF2.test(f.replace(/_/g,' '))&&!((m=>m&&!noAcc(c.title).includes(m[1].toLowerCase()))(f.replace(/_/g,' ').match(AGEW)))&&/\.(png|jpe?g|webp)$/i.test(f));
       const first=shortN(c.title).toLowerCase().split(' ')[0];
       let best='',bs=-1;
-      for(const f of files){const l=f.toLowerCase().replace(/_/g,' ');if(MULTI.test(l)||otherIn(id,c,l))continue;let sc=/anime/.test(l)?5:d0.manga?-99:2;if(sc<0)continue;if(/infobox|portrait|profile|design|\bfull ?body\b|appearance/.test(l))sc+=4;if(l.includes(first))sc+=3;if(/pre[ _-]?time[ _-]?skip/.test(l))sc-=4;if(/post[ _-]?time[ _-]?skip/.test(l))sc+=1;if(sc>bs){bs=sc;best=f}}
+      for(const f of files){const l=f.toLowerCase().replace(/_/g,' ');if(MULTI.test(l)||otherIn(id,c,l))continue;let sc=/anime/.test(l)?5:(d0.manga||ANIME_ONLY[id])?-99:2;if(sc<0)continue;if(/infobox|portrait|profile|design|\bfull ?body\b|appearance/.test(l))sc+=4;if(l.includes(first))sc+=3;if(/pre[ _-]?time[ _-]?skip/.test(l))sc-=4;if(/post[ _-]?time[ _-]?skip/.test(l))sc+=1;if(sc>bs){bs=sc;best=f}}
       if(best)pick[c.title]=best;
     });
     const th=await wikiThumbs(w,Object.values(pick));
@@ -2500,27 +2576,30 @@ async function dbLoadImgs(id,list,arc,onStep,name){
     saveImgs(w);
   }
   // 3) ancora niente: immagine ufficiale dell'anime da AniList, poi quella della scheda
-  const miss=list.filter(c=>!im[c.title]);let n=0;
+  // (se la wiki non ha risposto si riprova alla prossima apertura: niente riserve di AniList, che spesso mostra l'aspetto più recente)
+  const miss=list.filter(c=>!im[c.title]&&!c._fail);let n=0;
   for(const c of miss){
     onStep&&onStep(`${name}: cerco le immagini mancanti… ${++n}/${miss.length}`);
-    const a=await alQuery('query($q:String){Page(perPage:5){characters(search:$q){image{large} media(perPage:25){nodes{idMal}}}}}',{q:shortN(c.title)}).catch(()=>null);
+    const a=(d0.manga||MANGA_F[id]||ANIME_ONLY[id])?null:await alQuery('query($q:String){Page(perPage:5){characters(search:$q){image{large} media(perPage:25){nodes{idMal}}}}}',{q:shortN(c.title)}).catch(()=>null);
     const hit=(a?.data?.Page?.characters||[]).find(x=>(x.media?.nodes||[]).some(m=>m.idMal===id));
     let u=okImg(hit?.image?.large)&&!/default\.jpg/.test(hit.image.large)?hit.image.large:'';
     if(!u)u=c._pi||'';
-    if(!u){const d=await wikiApi(w,{action:'query',generator:'search',gsrsearch:shortN(c.title),gsrlimit:'3',gsrnamespace:'0',prop:'pageimages',piprop:'thumbnail|name',pithumbsize:'320'});
+    if(!u&&!(d0.manga||MANGA_F[id]||ANIME_ONLY[id])){const d=await wikiApi(w,{action:'query',generator:'search',gsrsearch:shortN(c.title),gsrlimit:'3',gsrnamespace:'0',prop:'pageimages',piprop:'thumbnail|name',pithumbsize:'320'});
       const pages=Object.values(d?.query?.pages||{}).filter(p=>p.thumbnail&&!BADF.test(p.pageimage||'')).sort((a,b)=>(a.index||0)-(b.index||0));u=pages[0]?.thumbnail?.source||''}
     if(u){im[c.title]=u;saveImgs(w)}
   }
   const D=DB[id],era=D.era||/pre[ _-]?time[ _-]?skip/i;
-  const want=list.filter(c=>mayChange(D,c)&&(arc===true||arc<postOf(c,D.ts)&&arc<lastArc(id))&&!im['p:'+c.title]&&!preMiss.has(w+c.title));n=0;
+  const want=list.filter(c=>mayChange(D,c)&&(arc===true||arc<postOf(c,D.ts)&&arc<lastArc(id))&&!im['p:'+c.title]&&(!preMiss.has(w+c.title)||PREFIX[w]?.[c.title]));n=0;
   const pf={};
   await pool4(want,async c=>{
     onStep&&onStep(`${name}: cerco l'aspetto che avevano a quel punto della storia… ${++n}/${want.length}`);
+    if(PREFIX[w]?.[c.title]){pf[c.title]=PREFIX[w][c.title];return}
     const d=await wikiApi(w,{action:'query',prop:'images',imlimit:'max',redirects:'1',titles:c._t||c.title});
     if(!d?.query)return;
     const files=Object.values(d.query.pages||{}).flatMap(p=>(p.images||[]).map(x=>x.title));
-    const good=files.filter(f=>{const b=f.replace(/^[^:]*:/,'').replace(/_/g,' ');return era.test(b)&&!BADF.test(b)&&!MULTI.test(b)&&!otherIn(id,c,b)&&/\.(png|jpe?g|webp)$/i.test(b)});
-    const f=good.find(f=>/infobox/i.test(f)&&/anime/i.test(f))||good.find(f=>/infobox|portrait|profile/i.test(f))||good.find(f=>/anime/i.test(f))||good[0];
+    const good=files.filter(f=>{const b=f.replace(/^[^:]*:/,'').replace(/_/g,' ');return era.test(b)&&!BADF.test(b)&&!MULTI.test(b)&&!otherIn(id,c,b)&&/\.(png|jpe?g|webp)$/i.test(b)&&(id===21||imgScore(id,c,b,D.ts-1)>-99)});
+    if(id!==21){const sc=new Map(good.map(f=>[f,imgScore(id,c,f.replace(/^[^:]*:/,''),D.ts-1)]));good.sort((x,y)=>sc.get(y)-sc.get(x))}
+    const f=id!==21?good[0]:good.find(f=>/infobox/i.test(f)&&/anime/i.test(f))||good.find(f=>/infobox|portrait|profile/i.test(f))||good.find(f=>/anime/i.test(f))||good[0];
     if(f)pf[c.title]=f;else preMiss.add(w+c.title);
   });
   const th=await wikiThumbs(w,Object.values(pf));
@@ -2545,9 +2624,48 @@ async function dbLoadImgs(id,list,arc,onStep,name){
     for(const c of wq){const u=qf[c.title]&&t2[qf[c.title]];if(u)im[qk(c)]=u;else preMiss.add(w+qk(c))}
     saveImgs(w);
   }
-  try{localStorage.setItem('asta-premiss',JSON.stringify([...preMiss].slice(-3000)))}catch{}
+  // 5) SCELTA PER ARCO (tutti gli anime tranne One Piece, che ha regole sue già controllate a mano):
+  //    tra le immagini della pagina la più vicina all'arco scelto SENZA superarlo, dell'anime, che mostri solo lui
+  if(arc!==true&&id!==21&&!ALFIRST[w]){
+    const bk=c=>'b'+arc+':'+c.title,wb=list.filter(c=>!(bk(c) in im)&&!ARCIMG[w]?.[c.title]&&!usePre(id,c,arc,im)),bf={};n=0;
+    await pool4(wb,async c=>{
+      onStep&&onStep(`${name}: scelgo l'immagine più vicina all'arco… ${++n}/${wb.length}`);
+      let L=imgLists[w+'|'+c.title];
+      if(!L){const d=await wikiApi(w,{action:'query',prop:'images',imlimit:'max',redirects:'1',titles:c._t||c.title});if(!d?.query)return;
+        L=imgLists[w+'|'+c.title]=Object.values(d.query.pages||{}).flatMap(p=>(p.images||[]).map(x=>x.title))}
+      const base=fileOf(im[c.title]||''),sc=f=>imgScore(id,c,f,arc)+(fileOf(f)===base?1:0);
+      let best=base,bs=base?sc(base):-99;
+      for(const f of L){const v=sc(f);if(v>bs){bs=v;best=f}}
+      const b0=base?sc(base):-99;bf[c.title]=best&&fileOf(best)!==base&&(bs>=5||(b0<2&&bs>=3))?best:'';
+      // se l'immagine principale è di dopo e la wiki ha solo scene di quel periodo, meglio il ritratto ufficiale (AniList, passo 6)
+      if(bf[c.title]&&b0<=-90&&alOK(id,arc)&&!isPortrait(c,bf[c.title]))bf[c.title]='';
+    });
+    const t=await wikiThumbs(w,Object.values(bf).filter(Boolean));
+    for(const c of wb)if(c.title in bf)im[bk(c)]=bf[c.title]?t[bf[c.title]]||'':'';
+    saveImgs(w);
+    // 6) ancora senza immagine a quest'arco (la wiki ha solo scene o immagini di dopo): immagine ufficiale di AniList (aspetto principale)
+    const na=!alOK(id,arc)?[]:list.filter(c=>!dbImg(id,c,arc)&&!ARCIMG[w]?.[c.title]&&!(('al:'+c.title) in im));
+    if(na.length){
+      // una richiesta ogni 50 personaggi dell'anime (AniList blocca chi fa tante richieste di fila); i nomi si confrontano qui:
+      // AniList li scrive senza accenti e con le vocali lunghe doppie (Kyouraku, Juushirou)
+      const nz=t=>noAcc(t).replace(/ou/g,'o').replace(/uu/g,'u').replace(/oo/g,'o').replace(/[^a-z ]+/g,' ').split(/\s+/).filter(x=>x.length>=2);
+      const want=new Map(na.map(c=>[c,[...new Set([...nz(shortN(c.title)),...nz(c.n||'')])]]));let ok=false;
+      for(let pg=1;pg<=6&&want.size;pg++){
+        onStep&&onStep(`${name}: immagini mancanti… ${na.length-want.size}/${na.length}`);
+        const a=await alQuery('query($id:Int,$p:Int){Media(idMal:$id,type:ANIME){characters(page:$p,perPage:50,sort:[FAVOURITES_DESC]){pageInfo{hasNextPage} nodes{name{full alternative} image{large}}}}}',{id,p:pg}).catch(()=>null);
+        const ch=a?.data?.Media?.characters;if(!ch){ok=false;break}ok=true;
+        for(const x of ch.nodes||[]){const u=x.image?.large;if(!okImg(u)||/default\.jpg/.test(u))continue;
+          const names=[x.name?.full||'',...(x.name?.alternative||[])].map(nz);
+          for(const [c,tk] of want){const t3=tk.filter(t=>t.length>=3);if(t3.length&&names.some(nm=>{const m=t3.filter(t=>nm.includes(t)).length;return m===t3.length||m>=2||(m>=1&&nm.length===1&&t3.length===1)})){im['al:'+c.title]=u;want.delete(c)}}}
+        if(!ch.pageInfo?.hasNextPage)break}
+      if(ok)for(const c of want.keys())im['al:'+c.title]='';
+      saveImgs(w)}
+  }
+  try{localStorage.setItem('asta-premiss2',JSON.stringify([...preMiss].slice(-3000)))}catch{}
 }
-const preMiss=new Set((()=>{try{const l=JSON.parse(localStorage.getItem('asta-premiss')||'[]');return Array.isArray(l)?l:[]}catch{return []}})());
+const imgLists={};
+const ALFIRST={'solo-leveling':1};
+const preMiss=new Set((()=>{try{const l=JSON.parse(localStorage.getItem('asta-premiss2')||'[]');return Array.isArray(l)?l:[]}catch{return []}})());
 // arco da cui si vede il nuovo aspetto: il primo arco dopo il salto temporale in cui il personaggio torna in scena (dai dati di potenza)
 // arco da cui vale l'aspetto nuovo: il primo in cui i dati lo danno di nuovo in scena dopo il salto.
 // Se i dati non lo dicono non si sa quando ricompare: resta l'aspetto vecchio (mai spoiler)
@@ -2563,9 +2681,9 @@ const POSTX={16498:/\b85[4-9]\b|final[ _-]?season|season[ _-]?4/i,6702:/x79\d/i,
 const LOOK={21:[[24,/punk[ _-]?hazard/i],[25,/dressrosa|gear[ _-]?(4|four|fourth)/i],[26,/\bzou\b/i],[27,/whole[ _-]?cake|\bwci\b/i],[28,/reverie|levely/i],[29,/\bwano\b|onigashima|gear[ _-]?(5|five|fifth)/i],[30,/egghead|final[ _-]?saga/i]],
   1735:[[99,/boruto|new[ _-]?era|the[ _-]?last|part[ _-]?iii|epilogue/i]],813:[[99,/\bdbs\b|\bgt\b|daima|super[ _-]?hero/i]],30694:[[99,/super[ _-]?hero|daima|\bgt\b/i]],31964:[[99,/epilogue/i]],269:[[99,/hell[ _-]?arc|no[ _-]?breaths/i]],16498:[[99,/epilogue/i]]};
 const fileOf=u=>{let x=String(u||'');try{x=decodeURIComponent(x)}catch{}return x.replace(/^.*\/images\/[^/]+\/[^/]+\//,'').replace(/\/revision.*$/,'').replace(/^[^:\/]*:/,'').replace(/_/g,' ')};
-const isLate=(id,u,arc)=>{if(arc===true||!u)return false;const d=DB[id],f=fileOf(u);return (d.ts!=null&&arc<d.ts&&(POSTG.test(f)||(!!POSTX[id]&&POSTX[id].test(f))))||(LOOK[id]||[]).some(([a,re])=>a>arc&&re.test(f))};
-const usePre=(id,c,arc,im)=>{const d=DB[id];return mayChange(d,c)&&arc<postOf(c,d.ts)&&arc<lastArc(id)&&!!im['p:'+c.title]};
-const dbImg=(id,c,arc)=>{const d=DB[id],im=imgsOf(d.w);if(usePre(id,c,arc,im))return im['p:'+c.title];const u=im[c.title]||'';if(u&&isLate(id,u,arc))return im['q'+arc+':'+c.title]||'';return u};
+const isLate=(id,u,arc)=>{if(arc===true||!u)return false;const d=DB[id],f=fileOf(u),e=eraOf(id,f);return (e!=null&&e>arc)||(d.ts!=null&&arc<d.ts&&(POSTG.test(f)||(!!POSTX[id]&&POSTX[id].test(f))))||(LOOK[id]||[]).some(([a,re])=>a>arc&&re.test(f))};
+const usePre=(id,c,arc,im)=>{const d=DB[id];return mayChange(d,c)&&arc<postOf(c,d.ts)&&arc<lastArc(id)&&!!im['p:'+c.title]&&!isLate(id,im['p:'+c.title],arc)};
+const dbImg=(id,c,arc)=>{const d=DB[id],im=imgsOf(d.w);const ai=ARCIMG[d.w]?.[c.title];if(ai&&arc!==true&&arc<ai[0])return ai[1]?(/^https:/.test(ai[1])?ai[1]:im['a:'+c.title]||''):'';if(usePre(id,c,arc,im))return im['p:'+c.title];if(arc!==true&&im['b'+arc+':'+c.title])return im['b'+arc+':'+c.title];const u=im[c.title]||'',ce=u?cEnd(id,c,fileOf(u)):null;if(u&&(ce!=null?ce>arc:isLate(id,u,arc)))return im['q'+arc+':'+c.title]||(alOK(id,arc)&&im['al:'+c.title])||'';return u||(alOK(id,arc)&&im['al:'+c.title])||''};
 /* anime aggiunti a mano: livelli della VS Battles Wiki (automatici, poco attendibili) */
 const VSB=['11-C','11-B','11-A','10-C','10-B','10-A','9-C','9-B','9-A','8-C','High 8-C','8-B','8-A','Low 7-C','7-C','High 7-C','Low 7-B','7-B','7-A','High 7-A','6-C','High 6-C','Low 6-B','6-B','High 6-B','6-A','High 6-A','5-C','Low 5-B','5-B','5-A','High 5-A','Low 4-C','4-C','High 4-C','4-B','4-A','3-C','3-B','3-A','High 3-A','Low 2-C','2-C','2-B','2-A','Low 1-C','1-C','High 1-C','1-B','High 1-B','Low 1-A','1-A','High 1-A','0'];
 const VSB_HINT={'10-C':'persona normale','10-B':'atleta','9-C':'uomo forte','9-B':'sfonda un muro','9-A':'stanza','8-C':'edificio','8-B':'palazzo','8-A':'grattacielo','7-C':'paese','7-B':'città','7-A':'montagna','6-C':'isola','6-B':'nazione','6-A':'continente','5-C':'luna','5-B':'pianeta','5-A':'pianeta gigante','4-C':'stella','4-B':'sistema solare','4-A':'più stelle','3-C':'galassia','3-A':'universo','2-C':'più universi','1-C':'oltre lo spazio','0':'onnipotente'};
@@ -5020,7 +5138,21 @@ async function bioFetch(c){
 }
 const bioHTML=c=>{const btn='<span class="bioMore" role="button" aria-label="Chi &egrave;? Tocca per leggere"></span>';if(BIOREM.test(c.id)){const t=BIOX[c.id];return `<p class="bio" data-bio="${esc(c.id)}">${t!=null?esc(t||'Non ho trovato una descrizione di questo personaggio.'):'Cerco chi è…'}</p>${btn}`}const t=bioOf(c);return t?`<p class="bio">${esc(t)}</p>${btn}`:''};
 /* immagini fissate a mano: quando la pagina della wiki porta all'aspetto sbagliato (per esempio Ryuma da vivo, mai visto nell'anime fin lì) */
-const IMGFIX={onepiece:{'Ryuma':'File:Ryuma (Zombie) Anime Infobox.png'}};
+const IMGFIX={onepiece:{'Ryuma':'File:Ryuma (Zombie) Anime Infobox.png','Lola':'File:Lola Anime Concept Art.png'},
+  myheroacademia:{'Endeavor':'File:Enji Todoroki Second Hero Costume (Anime).png','Mirko':'File:Rumi Usagiyama Hero Costume Full (Anime).png'}};
+/* aspetto «di prima» scelto a mano (controllo del 9 dic): sulla wiki l'immagine principale è già quella dopo il salto temporale
+   e non c'è un file «Pre Timeskip» da trovare in automatico */
+/* immagine diversa PRIMA di un certo arco: [arco, file] (file null = nessuna immagine senza spoiler: si mostra l'iniziale).
+   Alvida magra = dopo il frutto del diavolo; Momonosuke adulto = fine di Wano */
+const ARCIMG={onepiece:{'Alvida':[5,null],'Kozuki Momonosuke':[30,'File:Momonosuke Anime Concept.png']},
+  myheroacademia:{'Endeavor':[12,'File:Enji Todoroki First Hero Costume (Anime).png']},
+  /* Obito: col volto scoperto solo dalla Quarta Guerra; Sukuna: il suo vero aspetto si vede solo a Shinjuku (prima è nel corpo di Yuji);
+     Zeke: prima del Ritorno a Shiganshina si vede solo come Gigante Bestia */
+  naruto:{'Obito Uchiha':[8,'File:Obito as the Masked Man.png']},
+  // JJK, Maki e Mai: l'immagine principale è della 3ª stagione (Maki ustionata): prima del Culling Game un'immagine della 1ª
+  'jujutsu-kaisen':{'Sukuna':[8,'https://s4.anilist.co/file/anilistcdn/character/large/b133701-rCQuDpHr3UZL.png'],"Maki Zen'in":[7,"File:Maki Zen'in (Anime 2).png"],"Mai Zen'in":[7,'File:Mai taunts her rivals from Tokyo (Anime).png']},
+  attackontitan:{'Zeke Yeager':[5,'File:Beast Titan character image (Zeke Yeager).png']}};
+const PREFIX={onepiece:{'Pell':'File:Pell Anime Concept Art.png','Chaka':'File:Chaka Anime Concept Art.png','Hina':"File:Hina's Outfit at Marineford.png",'Nezumi':'File:Nezumi Anime Concept Art.png','Fullbody':'File:Fullbody Portrait.png'}};
 function whoHTML(c){
   const m=/^d(\d+)_(\d+)$/.exec(c.id),row=(k,v)=>`<p><span class="wk">${k}</span>${v}</p>`;
   let h=row('Da dove viene',esc(c.a));
@@ -5812,10 +5944,10 @@ const QC=(()=>{
   setInterval(draw,500);addEventListener('resize',draw);
   return {recv,say,draw};
 })();
-window.__asta={QC,bioClean,toIt,BIOX,get st(){return st},end,judgePrompt,doAct,spin,broadcast,dbPool,lvAt,dbLoadImgs,imgsOf,storeGame,gamesIdx,downloadGame,loadGame,dbImg,DB,simScore};
+window.__asta={QC,bioClean,toIt,BIOX,get st(){return st},end,judgePrompt,doAct,spin,broadcast,dbPool,lvAt,imgScore,eraOf,dbLoadImgs,imgsOf,curveG,powPts,fileOf,isLate,usePre,postOf,storeGame,gamesIdx,downloadGame,loadGame,dbImg,DB,simScore};
 render();
 handleHash();
-const BUILD='2026-12-09j';
+const BUILD='2026-12-10a';
 /* Tocchi sicuri: se un tasto si e' appena spostato (lo schermo si e' aggiornato e ha spinto giu' o su i tasti)
    oppure sotto il dito e' cambiato tasto tra quando lo appoggi e quando lo alzi, quel tocco non conta:
    cosi' non si preme per sbaglio il tasto che e' scivolato al posto di quello voluto. */
