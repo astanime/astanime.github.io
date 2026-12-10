@@ -252,6 +252,9 @@ details.sec[open] summary b::before{transform:rotate(45deg) translate(-2px,-2px)
 .drwRow .tTurn{background:var(--pc);color:#fff}
 .drwRow .tOut{background:rgba(255,255,255,.14);color:#fff}
 .drwRow .tLead{background:rgba(255,200,61,.2);color:var(--gold,#ffc83d)}
+.tFull{background:rgba(120,200,255,.16);color:#9fd4ff}
+.tPoor{background:rgba(255,120,90,.18);color:#ffa088}
+.drwRow.dim{opacity:.62}
 .tIni.tEmo{font-size:54px;color:#fff;padding-bottom:26px;background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--tc) 55%,#1a1a28),#14141f 75%);filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
 .mImg.mEmo{font-size:16px;background:#2a2a3c}
 .resI.rEmo{display:flex;align-items:center;justify-content:center;font-size:20px}
@@ -940,7 +943,7 @@ async function createRoom(resume){
   clearInterval(hostTimer);
   hostTimer=setInterval(()=>{
     try{botTick()}catch(e){try{console.error(e)}catch{}}
-    if(st.phase==='bid'&&st.cur.deadline&&Date.now()>=st.cur.deadline){if(turnOn()&&st.cur.turn&&P(st.cur.turn)&&!st.cur.passed.includes(st.cur.turn)&&st.cur.leader!==st.cur.turn)pass(st.cur.turn);else sold()} // a turno: tempo scaduto = passa
+    if(st.phase==='bid'&&st.cur.deadline&&Date.now()>=st.cur.deadline){if(st.cur.tb)raceTake(st.cur.tb.to);else if(turnOn()&&st.cur.turn&&P(st.cur.turn)&&!st.cur.passed.includes(st.cur.turn)&&st.cur.leader!==st.cur.turn)pass(st.cur.turn);else sold()} // a turno: tempo scaduto = passa
     let ch=false;
     for(const p of st.players){if(p.host||p.local)continue;const on=Date.now()-(seen[p.id]||0)<11000;if(p.online!==on){p.online=on;ch=true}}
     if(ch)broadcast();
@@ -993,8 +996,8 @@ const hostFor=p=>role==='host'&&!!p&&(p.id===me.pid||!!p.local||!p.online);
    «Annulla» rimette quella copia: tornano indietro crediti, skip, personaggi, ruota, tutto quello che ne era seguito.
    Le mosse dei bot non contano come «ultima azione»: sono conseguenze. */
 let undoStack=[],gen=0;
-const UNDO_T={bid:'offerta',pass:'passo',skip:'skip',buy:'acquisto skip',place:'scelta del ruolo',swap:'scambio',buysw:'acquisto scambio',swdone:'fine scambi',bty:'incentivo',spin:'giro della ruota'};
-const actSig=()=>{const l=st.log||[];return [st.phase,st.n,l.length,l[l.length-1]?.at,st.place,st.cur?[st.cur.price,st.cur.leader,st.cur.passed.length,JSON.stringify(st.cur.bty||0)]:0,st.players.map(p=>[p.budget,p.skips,p.swaps,p.team.length]),JSON.stringify(st.swDone||0)].join('|')};
+const UNDO_T={bid:'offerta',pass:'passo',skip:'skip',buy:'acquisto skip',place:'scelta del ruolo',swap:'scambio',buysw:'acquisto scambio',swdone:'fine scambi',bty:'incentivo',take:'presa con incentivo',spin:'giro della ruota'};
+const actSig=()=>{const l=st.log||[];return [st.phase,st.n,l.length,l[l.length-1]?.at,st.place,st.cur?[st.cur.price,st.cur.leader,st.cur.passed.length,JSON.stringify(st.cur.tb||0)]:0,st.players.map(p=>[p.budget,p.skips,p.swaps,p.team.length]),JSON.stringify(st.swDone||0)].join('|')};
 function doAct(pid,d){
   const p=P(pid),track=role==='host'&&!!UNDO_T[d.t]&&!(p&&p.bot)&&st.phase!=='spin';
   let snap=null,sig='';
@@ -1024,6 +1027,7 @@ function updUndo(){const u=undoStack[undoStack.length-1];document.querySelectorA
 /* BOT: giocatori finti mossi dal telefono di chi ha creato la stanza. Difficoltà 1 facile, 2 medio, 3 difficile:
    più è alta, meglio capisce quanto vale un personaggio (dalla potenza) e meno sbaglia il prezzo. */
 const BOTN=['','facile','medio','difficile'];
+const BOT_NAMES=['Kenji','Aiko','Rocco','Nina','Taro','Mirko','Yuki','Sora','Leo','Hana','Bruno','Mika','Riku','Gaia','Jin','Lia','Zeno','Ren','Ivo','Kai','Tea','Dario','Emi','Nico'];
 let botMem={},botKey='',botAt=0,botHold=0,botLvSel=2;
 function botVal(p){
   const c=st.cur.c,key=(st.wheel?.id||0)+':'+c.id;let m=botMem[p.id];
@@ -1037,8 +1041,43 @@ function botVal(p){
   const need=st.players.reduce((t,x)=>t+Math.max(0,st.cfg.size-x.team.length),0);
   if(st.pool.length<need*1.3)val=Math.max(val,avg*.8);          // restano pochi personaggi: non fa lo schizzinoso
   if(left===1&&p.bot>=2&&qq>.5)val=Math.max(val,p.budget*.9);    // ultimo posto: i crediti avanzati non servono più
+  val*=botFit(p,c);
+  // medio e difficile tengono da parte crediti per i posti che restano (il difficile di più): niente guerre che lasciano a secco
+  if(p.bot>=2&&left>1)val=Math.min(val,p.budget-(left-1)*avg*(p.bot===3?.6:.4));
   val=Math.max(1,Math.min(maxBid(p),Math.round(val)));
-  return botMem[p.id]={k:key,val,at:Date.now()+900+Math.random()*1600,pr:-1};
+  // medio e difficile possono «spingere il prezzo» quando un altro lo vuole davvero (lo decidono una volta per personaggio)
+  const bluff=p.bot>=2&&Math.random()<(p.bot===3?.7:.35);
+  return botMem[p.id]={k:key,val,at:Date.now()+900+Math.random()*1600,pr:-1,bluff,avg};
+}
+/* quanto conviene il personaggio guardando le squadre degli altri (solo medio = metà effetto, difficile = tutto):
+   nel calcolo finale un personaggio conta per intero solo se è forte almeno quanto il più forte degli avversari,
+   quindi uno molto più debole del loro migliore vale poco; uno che li supera vale di più; se a prenderlo sarebbe
+   chi è già in vantaggio, conviene anche toglierglielo. Con i counter accesi conta anche il tipo. */
+function botFit(p,c){
+  if(p.bot<2||typeof c.lv!=='number')return 1;
+  const opp=st.players.filter(x=>x.id!==p.id),pts=x=>typeof x.lv==='number'?powPts(x.lv):0;
+  const cp=pts(c)*ctrF(c,opp.flatMap(x=>x.team));
+  const oppBest=Math.max(0,...opp.flatMap(x=>x.team.map(pts)));
+  let f=1;
+  if(oppBest>0){const r=cp/oppBest;f*=r>=1?1.3:r>=.6?1.1:r<.25?.65:.85}
+  const mine=teamPts(p),top=opp.filter(x=>x.team.length<st.cfg.size).sort((a,b)=>teamPts(b)-teamPts(a))[0];
+  if(top&&teamPts(top)>mine*1.15&&cp>=(oppBest||cp)*.7)f*=1.15; // toglierlo a chi è avanti
+  f=Math.max(.6,Math.min(1.3,f));const w=p.bot===3?1:.5;return 1+(f-1)*w;
+}
+// interesse degli altri per il personaggio in asta: quante volte ha rilanciato ognuno
+function botHeat(ex){const h={};for(const e of st.log||[])if(e.k==='spin')for(const k in h)delete h[k];else if(e.k==='bid'&&e.p!==ex)h[e.p]=(h[e.p]||0)+1;return h}
+// incentivo, per i bot: farlo partire quando il personaggio non serve, e decidere se prenderlo o rilanciare
+function botRace(p,m){
+  const tb=st.cur.tb;
+  if(tb){ if(tb.to!==p.id)return false;
+    const worth=m.val+tb.v>=m.avg*.35,mx=btyMax(p),up=tb.v+1+(p.bot===3&&Math.random()<.4?1:0);
+    if(worth||p.bot<2||up>mx||up>m.avg*.3)raceTake(p.id);else addBounty(p.id,up);
+    return true;
+  }
+  if(!st.cfg.bounty||p.bot<2||!canStartRace(p))return false;
+  if(m.val>m.avg*.25||p.id!==st.cur.by&&Math.random()<.6)return false;
+  const v=Math.min(btyMax(p),1+Math.floor(Math.random()*(p.bot===3?2:3)));if(v<1)return false;
+  addBounty(p.id,v);return true;
 }
 const teamPts=p=>p.team.reduce((t,c)=>t+(typeof c.lv==='number'?powPts(c.lv):0),0);
 function botTick(){
@@ -1054,13 +1093,18 @@ function botTick(){
     botKey='';spin({w:1.2+Math.random()*2.2,dir:Math.random()<.5?1:-1,a0:0});return;
   }
   if(ph==='bid'&&st.cur&&!st.cur.gift){
+    if(st.cur.tb){const t=P(st.cur.tb.to);if(t&&t.bot&&!wait('tk:'+t.id+':'+st.cur.tb.v,1400+Math.random()*1200)){botKey='';botRace(t,botVal(t))}return}
     for(const p of bots){
       if(p.team.length>=st.cfg.size||st.cur.leader===p.id||st.cur.passed.includes(p.id))continue;
       if(turnOn()&&st.cur.turn&&st.cur.turn!==p.id)continue;
       const m=botVal(p),price=st.cur.price,pk=price+'|'+(st.cur.turn||'');
       if(m.pr!==pk){m.pr=pk;m.at=Math.max(m.at,now+700+Math.random()*1500)}
       if(now<m.at||!turnOn()&&!canOpen(p))continue;
-      const mx=Math.min(m.val+btyOf(p.id),maxBid(p));
+      if(price===0&&!st.cur.leader&&botRace(p,m))return;
+      let mx=Math.min(m.val,maxBid(p));
+      // spinge il prezzo: un altro è in testa e ha già rilanciato almeno 2 volte, ha ancora margine, e per il bot non sarebbe un disastro restare col personaggio
+      const ld=P(st.cur.leader),heat=ld?botHeat(p.id)[ld.id]||0:0;
+      if(m.bluff&&ld&&heat>=2&&price>=mx&&price<m.val*(p.bot===3?1.35:1.15)&&maxBid(ld)>price+2&&(p.bot<3||ld.budget/Math.max(1,st.cfg.size-ld.team.length)>price*1.2))mx=Math.min(maxBid(p),price+1+(Math.random()<.5?1:0));
       if(price===0&&p.id===st.cur.by&&p.skips>0&&canSkip(p)&&m.val<=Math.max(1,p.budget/Math.max(1,st.cfg.size-p.team.length)*.3)&&Math.random()<.7){useSkip(p.id);return}
       if(price<mx){const gap=mx-price,stp=Math.max(1,Math.round(gap*(.15+.3*Math.random())));m.at=now+800+Math.random()*1500;bid(p.id,Math.min(mx,price+stp));return}
       if(price===0){if(p.id===st.cur.by&&maxBid(p)>=1){bid(p.id,1);return}continue}
@@ -1088,6 +1132,7 @@ function doAct0(pid,d){
   else if(d.t==='swdone')swapFinish(pid);
   else if(d.t==='swnext'&&role==='host'&&pid===me.pid)swapForce();
   else if(d.t==='bty')addBounty(pid,Number(d.v));
+  else if(d.t==='take')raceTake(pid);
   else if(d.t==='spin'&&['ready','sold'].includes(st.phase)&&(pid===upNext()||pid===me.pid&&role==='host'&&hostFor(P(upNext()))))spin({w:d.w,dir:d.dir,a0:d.a0});
 }
 /* entrare con il codice: si prova su tutti i server insieme. Su ognuno si chiede la stanza («hello») e l'host la rimanda:
@@ -3173,7 +3218,7 @@ function newState(){
   return {phase:'lobby',cfg,players:[],pool:[],wheel:null,cur:null,last:null,votes:{},reveal:false,n:0,kicked:[]};
 }
 function bid(pid,v){
-  const p=P(pid);if(st.phase!=='bid'||!p||!Number.isFinite(v))return;
+  const p=P(pid);if(st.phase!=='bid'||!p||!Number.isFinite(v)||raceOn())return;
   v=Math.floor(v);
   if(v<=st.cur.price||v<1||v>maxBid(p)||p.team.length>=st.cfg.size||st.cur.leader===pid||(turnOn()?!!st.cur.turn&&st.cur.turn!==pid:!canOpen(p)))return;
   st.cur.price=v;st.cur.leader=pid;
@@ -3194,37 +3239,63 @@ function setTurn(from){st.cur.turn=nextTurn(from);if(st.cfg.timer>0&&st.cur.turn
 // di base la prima offerta la fa chi ha girato (se può offrire); con l'opzione, chiunque
 const canOpen=p=>{if(st.cur.price>0||st.cfg.openAll||p.id===st.cur.by)return true;const s=P(st.cur.by);return !s||s.team.length>=st.cfg.size||maxBid(s)<1};
 // asta ferma perché chi deve ancora decidere non è collegato
-const stuck=()=>{if(st.phase!=='bid')return false;if(turnOn()&&st.cur.turn){const t=P(st.cur.turn);return !t||!t.online&&!t.local&&!t.host}const s=stillIn().filter(p=>st.cur.price>0||canOpen(p));return !!s.length&&s.every(p=>!p.online&&!p.local&&!p.host)};
+const stuck=()=>{if(st.phase!=='bid')return false;if(st.cur.tb){const t=P(st.cur.tb.to);return !t||!t.online&&!t.local&&!t.host}if(turnOn()&&st.cur.turn){const t=P(st.cur.turn);return !t||!t.online&&!t.local&&!t.host}const s=stillIn().filter(p=>st.cur.price>0||canOpen(p));return !!s.length&&s.every(p=>!p.online&&!p.local&&!p.host)};
 const stillIn=()=>st.players.filter(p=>p.id!==st.cur.leader&&p.team.length<st.cfg.size&&!st.cur.passed.includes(p.id)&&maxBid(p)>st.cur.price);
 // si chiude quando nessuno può più rilanciare; se è rimasto solo chi ha girato e nessuno ha offerto, il personaggio va a lui per 1
 function checkClose(){if(st.phase!=='bid')return false;const s=stillIn();if(s.length&&!(st.cur.price===0&&!st.cur.leader&&s.length===1&&s[0].id===st.cur.by))return false;sold();return true}
 function pass(pid){
-  const p=P(pid);if(st.phase!=='bid'||!p||st.cur.leader===pid||st.cur.passed.includes(pid))return;
+  const p=P(pid);if(st.phase!=='bid'||!p)return;
+  if(raceOn()){if(st.cur.tb.to===pid)raceTake(pid);return}
+  if(st.cur.leader===pid||st.cur.passed.includes(pid))return;
   if(!canPass(p))return;
   st.cur.passed.push(pid);logA('pass',{p:pid,c:st.cur.c.n});
   if(!checkClose()){if(turnOn())setTurn(pid);broadcast()}
 }
-/* taglia: crediti messi da chi vuole che il personaggio vada a un altro. Li riceve chi lo vince; tornano indietro se lo vince chi li ha messi o se nessuno lo prende */
-const btyOf=(ex)=>Object.entries(st.cur?.bty||{}).reduce((a,[id,v])=>id===ex?a:a+v,0);
-// quanto si può mettere di incentivo: l'incentivo non riempie un posto, quindi va tenuto 1 credito per OGNI posto libero; chi è in testa non può metterlo
-const btyMax=p=>!p||st.cur?.leader===p.id?0:Math.max(0,p.budget-(st.cfg.reserve===false?0:Math.max(0,st.cfg.size-p.team.length)));
+/* INCENTIVO = gara al contrario (richiesta dell'utente, 10 dic). Su ogni personaggio si fa O l'asta O la gara:
+   quella che parte per prima spegne l'altra. Chi mette l'incentivo paga perché il personaggio lo prenda il giocatore
+   che viene dopo di lui (in ordine di posto, con posti liberi). Quello può prenderlo (riceve personaggio + crediti) oppure
+   rilanciare un incentivo più alto: allora paga solo lui (a chi aveva messo il precedente tornano i crediti) e tocca al successivo.
+   st.cur.tb={p:chi paga,v:quanto,to:a chi tocca}. I crediti escono subito e tornano se si viene superati. */
+const btyOf=()=>st.cur?.tb?st.cur.tb.v:0;
+const btyMax=p=>!p?0:Math.max(0,p.budget-(st.cfg.reserve===false?0:Math.max(0,st.cfg.size-p.team.length)));
+function raceNext(from){const pl=st.players,i=pl.findIndex(p=>p.id===from);for(let k=1;k<pl.length;k++){const p=pl[(i+k)%pl.length];if(p&&p.id!==from&&p.team.length<st.cfg.size)return p.id}return null}
+const raceOn=()=>!!st.cur?.tb,bidOn=()=>!!st.cur&&(st.cur.price>0||!!st.cur.leader);
+// chi può far partire la gara: nessuna offerta ancora; a turno solo chi è di turno, altrimenti come per la prima offerta
+const canStartRace=p=>!!p&&st.cfg.bounty&&st.phase==='bid'&&!st.cur.gift&&!raceOn()&&!bidOn()&&!st.cur.passed.includes(p.id)&&(turnOn()&&st.cur.turn?st.cur.turn===p.id:canOpen(p))&&!!raceNext(p.id);
+function raceTurn(to){st.cur.turn=to;if(st.cfg.timer>0&&to){const t=st.cfg.timer*1000;st.cur.deadline=Date.now()+t;st.cur.total=t}}
 function addBounty(pid,v){
   const p=P(pid);if(!st.cfg.bounty||st.phase!=='bid'||!p||st.cur.gift||!Number.isFinite(v))return;
   v=Math.floor(v);if(v<1||v>btyMax(p))return;
-  p.budget-=v;(st.cur.bty||(st.cur.bty={}))[pid]=(st.cur.bty[pid]||0)+v;
-  logA('bty',{p:pid,v,c:st.cur.c.n});broadcast();
+  const tb=st.cur.tb;
+  if(tb){if(tb.to!==pid||v<=tb.v)return;const o=P(tb.p);if(o)o.budget+=tb.v}
+  else if(!canStartRace(p))return;
+  const to=raceNext(pid);if(!to)return;
+  p.budget-=v;st.cur.tb={p:pid,v,to};
+  logA('bty',{p:pid,v,to,c:st.cur.c.n});raceTurn(to);broadcast();
 }
+function raceTake(pid){if(st.phase!=='bid'||!raceOn()||st.cur.tb.to!==pid)return;logA('btytake',{p:pid,c:st.cur.c.n});sold()}
 function settleBounty(w){
-  const b=st.cur?.bty;if(!b)return 0;let got=0;
-  for(const [id,v] of Object.entries(b)){const o=P(id);if(!o)continue;if(w&&w.id!==id){w.budget+=v;got+=v}else o.budget+=v}
-  st.cur.bty=null;return got;
+  const tb=st.cur?.tb;if(!tb)return 0;st.cur.tb=null;
+  if(w&&w.id===tb.to&&w.id!==tb.p){w.budget+=tb.v;return tb.v}
+  const o=P(tb.p);if(o)o.budget+=tb.v;return 0;
 }
 function bountyHTML(){
   if(!st.cfg.bounty||st.cur.gift)return '';
-  const b=Object.entries(st.cur.bty||{}),p=P(myPid()),tot=btyOf();
-  const mx=btyMax(p),lead=p&&st.cur.leader===p.id;
-  return `<div class="bty"><div class="btyH"><b>🎁 Incentivo${tot?`: <span class="money">${tot}</span>`:''}</b><small>${tot?b.map(([id,v])=>`${esc(P(id)?.name||'?')} ${v}`).join(' · ')+' · va a chi lo vince (non a chi l\'ha messo)':'paga perché lo prenda un altro: i crediti vanno a chi lo vince insieme al personaggio'}</small></div>
-    ${p?(lead?'<small class="muted">Sei in testa: l’incentivo serve a farlo prendere a un altro</small>':`<div class="row">${[1,5,10].map(x=>`<button type="button" class="ghost btyB" data-v="${x}"${x>mx?' disabled':''}>+${x}</button>`).join('')}</div>`):''}</div>`;
+  const p=P(myPid()),tb=st.cur.tb;
+  const H=(t,sm)=>`<div class="bty"><div class="btyH"><b>🎁 ${t}</b>${sm?`<small>${sm}</small>`:''}</div>`;
+  if(tb){
+    const payer=P(tb.p),to=P(tb.to),nx=P(raceNext(tb.to));
+    const head=H(`Incentivo: <span class="money">${tb.v}</span>`,`${esc(payer?.name||'?')} paga ${tb.v} perché lo prenda <b style="color:${pcol(to)}">${esc(to?.name||'?')}</b> · l'asta è spenta`);
+    if(!p||p.id!==tb.to)return head+`<small class="muted">${p&&p.id===tb.p?'Se nessuno rilancia, i tuoi crediti vanno a chi lo prende.':'Tocca a '+esc(to?.name||'?')+': lo prende oppure rilancia l’incentivo.'}</small></div>`;
+    const mx=btyMax(p),ups=[1,5,10].map(x=>tb.v+x).filter(v=>v<=mx);
+    return head+`<div class="row"><button type="button" class="gold" id="bTake">Lo prendo · ricevi ${tb.v}</button></div>`+
+      (ups.length?`<small class="muted" style="display:block;margin:10px 0 6px">Oppure paga tu di più perché lo prenda ${esc(nx?.name||'il prossimo')}:</small><div class="row">${ups.map(v=>`<button type="button" class="ghost btyB" data-v="${v}">${v}</button>`).join('')}</div>`:`<small class="muted" style="display:block;margin-top:8px">Non hai crediti per rilanciare.</small>`)+`</div>`;
+  }
+  if(bidOn())return H('Incentivo spento','è partita l’asta: su questo personaggio si offre e basta')+'</div>';
+  if(!p||!canStartRace(p))return H('Incentivo','prima di ogni offerta, chi è di turno può pagare perché lo prenda il prossimo: se parte, l’asta si spegne')+'</div>';
+  const nx=P(raceNext(p.id)),mx=btyMax(p);
+  return H('Incentivo',`Non lo vuoi? Paga perché lo prenda <b style="color:${pcol(nx)}">${esc(nx.name)}</b>: lui lo prende coi crediti o rilancia e lo passa al successivo. L’asta si spegne.`)+
+    `<div class="row">${[1,5,10].map(v=>`<button type="button" class="ghost btyB" data-v="${v}"${v>mx?' disabled':''}>${v}</button>`).join('')}</div></div>`;
 }
 function canSkip(p){
   const k=st.cfg.skips;if(!k.on||st.phase!=='bid'||!p)return false;
@@ -3429,9 +3500,9 @@ function startBid(){
 }
 function sold(skip){
   if(st.phase!=='bid')return;
-  let c=st.cur.c,w=skip?null:P(st.cur.leader);
+  let c=st.cur.c,w=skip?null:st.cur.tb?P(st.cur.tb.to):P(st.cur.leader);if(st.cur.tb&&!skip)st.cur.price=0;
   let auto=false;const gift=!!st.cur.gift;
-  if(!skip&&!w){const s=P(st.cur.by);if(s&&s.team.length<st.cfg.size&&maxBid(s)>=1){w=s;st.cur.price=1;auto=true}}
+  if(!skip&&!w&&!st.cur.tb){const s=P(st.cur.by);if(s&&s.team.length<st.cfg.size&&maxBid(s)>=1){w=s;st.cur.price=1;auto=true}}
   logA(w?(gift?'gift':auto?'auto':'sold'):'discard',{p:w?.id,c:c.n,v:st.cur.price});
   if(w){w.budget-=st.cur.price;addToTeam(w,{...c,price:st.cur.price})}
   else if(!st.cfg.noRepeat)st.pool.push(c);
@@ -3791,7 +3862,7 @@ function doSpinReq(v,dir,a0){
 /* ---------- disegno ---------- */
 const avatar=c=>okImg(c.img)?`<img src="${esc(c.img)}" alt="" title="${esc(c.n)}">`:'<i></i>';
 function playersHTML(){
-  return st.players.map(p=>`<div class="pl"><div class="ini" style="background:${pcol(p)}">${esc(p.name.charAt(0).toUpperCase())}</div>
+  return st.players.map(p=>`<div class="pl"><div class="ini" style="background:${pcol(p)}">${p.bot?'&#129302;':esc(p.name.charAt(0).toUpperCase())}</div>
     <div class="who"><b>${esc(p.name)}${p.id===me.pid?'<span class="tag">TU</span>':''}</b><small><span class="dot${p.online||p.local||p.host?'':' off'}"></span>${p.host?'crea la stanza':p.bot?'🤖 bot '+BOTN[p.bot]:p.local?'in presenza':p.online?'collegato':'non collegato'}${st.phase!=='lobby'&&skOn()?` · skip ${p.skips||0}`:''}${st.phase==='bid'&&st.cur?.passed?.includes(p.id)?' · <b style="color:var(--red)">passa</b>':''}</small></div>
     ${st.phase!=='lobby'?`<span class="av">${p.team.map(avatar).join('')}</span><span class="money">${p.budget}</span>`:''}
     ${role==='host'&&st.phase==='lobby'&&!p.host?`<button type="button" class="ghost x kick" data-id="${esc(p.id)}">Togli</button>`:''}</div>`).join('');
@@ -4047,7 +4118,7 @@ function renderLobby(){
     </div>
     <div class="flab">Offerte</div>
     <div class="tgs" style="margin-top:0">${tg('cTB',c.bidMode!=='free'||forcedTurn(),'Offerte a turno',dis||forcedTurn(),forcedTurn()?'In due sullo stesso telefono si offre sempre a turno: il telefono passa da solo a chi tocca':'Acceso: si offre uno alla volta, in ordine, partendo da chi ha girato; chi passa esce e gli altri continuano finché ne resta uno. Spento: offre chi arriva prima (tranne chi è già in testa)')}${c.bidMode==='free'&&!forcedTurn()?tg('cOA',c.openAll,'Tutti possono fare la prima offerta',dis,'Spento: la prima offerta la fa solo chi ha girato la ruota'):''}
-      ${tg('cBt',c.bounty,'Incentivo: paga perché lo prenda un altro',dis,'Metti crediti su un personaggio: chi lo vince (non tu) li riceve insieme a lui')}</div>
+      ${tg('cBt',c.bounty,'Incentivo: paga perché lo prenda un altro',dis,'Al posto dell’asta: paghi perché il personaggio lo prenda chi viene dopo di te; lui lo prende coi crediti o rilancia e lo passa al successivo')}</div>
     <div class="flab">Crediti</div>
     <div class="tgs" style="margin-top:0">${tg('cRv',c.reserve,'Tieni 1 credito per ogni posto libero',dis,'Così nessuno resta con posti vuoti. Spento: puoi spendere tutto')}</div>
     ${c.reserve?'':`<div class="modes two">${[['gift','Prende quello che esce','Chi finisce i crediti, quando gira, prende gratis il personaggio che esce. Niente skip.'],['empty','Resta con posti vuoti','Chi finisce i crediti esce dall\'asta e la sua squadra resta incompleta.']].map(([v,t,d])=>`<button type="button" class="mode bk${c.broke===v?' on':''}" data-b="${v}"${dis}><b>${t}</b><small>${d}</small></button>`).join('')}</div>`}
@@ -4107,7 +4178,7 @@ function renderLobby(){
   $('bStart').onclick=startGame;
   $('bLoc').onclick=()=>{const n=$('locN').value.trim().slice(0,20);if(!n)return;$('locN').value='';st.players.push({id:'l'+Math.random().toString(36).slice(2,9),name:n,budget:0,team:[],online:true,local:true});broadcast()};
   $('botLv').onchange=e=>{botLvSel=clampN(e.target.value,1,3,2)};
-  $('bBot').onclick=()=>{if(st.players.length>=12){toast('Massimo 12 giocatori');return}const lv=clampN($('botLv').value,1,3,2);botLvSel=lv;let n=1;while(st.players.some(p=>p.name==='Bot '+n))n++;st.players.push({id:'lb'+Math.random().toString(36).slice(2,9),name:'Bot '+n,budget:0,team:[],online:true,local:true,bot:lv});broadcast()};
+  $('bBot').onclick=()=>{if(st.players.length>=12){toast('Massimo 12 giocatori');return}const lv=clampN($('botLv').value,1,3,2);botLvSel=lv;const free=BOT_NAMES.filter(x=>!st.players.some(p=>p.name===x));const nm=free.length?free[Math.floor(Math.random()*free.length)]:'Bot '+(st.players.length+1);st.players.push({id:'lb'+Math.random().toString(36).slice(2,9),name:nm,budget:0,team:[],online:true,local:true,bot:lv});broadcast()};
   pplBind();
   $('bAq').onclick=searchAnime;$('aq').onkeydown=e=>{if(e.key==='Enter')searchAnime()};$('aq').oninput=onSearchInput;$('aq').onfocus=()=>fetchIdx();
 }
@@ -6220,7 +6291,7 @@ function stageHTML(){
   }
   if(ph==='sold'){
     const l=st.last,w=l&&P(l.winner),sk=l&&P(l.skippedBy);
-    const res=sk?`<b style="color:${pcol(sk)}">${esc(sk.name)}</b> ha usato uno skip`:w?(l.gift?`a <b style="color:${pcol(w)}">${esc(w.name)}</b> gratis (era senza crediti)`:`a <b style="color:${pcol(w)}">${esc(w.name)}</b> per <b class="money">${l.price}</b>${l.bty?` · incassa l'incentivo di <b class="money">${l.bty}</b>`:''}`):'nessuno l\'ha preso';
+    const res=sk?`<b style="color:${pcol(sk)}">${esc(sk.name)}</b> ha usato uno skip`:w?(l.gift?`a <b style="color:${pcol(w)}">${esc(w.name)}</b> gratis (era senza crediti)`:`a <b style="color:${pcol(w)}">${esc(w.name)}</b> ${l.bty&&!l.price?`con l'incentivo: riceve <b class="money">${l.bty}</b>`:`per <b class="money">${l.price}</b>${l.bty?` · incassa l'incentivo di <b class="money">${l.bty}</b>`:''}`}`):'nessuno l\'ha preso';
     return `<div class="result${sk||!w?' gray':''}">${l&&okImg(l.c.img)?`<img src="${esc(l.c.img)}" alt="">`:'<i></i>'}<div><span class="stampS">${sk?'SKIP':w?'AGGIUDICATO':'SCARTATO'}</span><b>${esc(l?.c.n||'')}</b><span class="muted">${res}</span></div></div>
       ${st.place?placeHTML():allFull()||!(st.pool?st.pool.length:st.poolN)?'<p class="muted center">Squadre complete!</p>':nextWheelHTML()}`;
   }
@@ -6245,6 +6316,7 @@ function bidBoxHTML(){
   if(p.team.length>=st.cfg.size)return `${forSelect()}<p class="muted center">La squadra di ${esc(p.name)} è completa.</p>`;
   const price=st.cur.price,mx=maxBid(p);
   const wal=walletHTML(p,mx);
+  if(st.cur.tb){const to=P(st.cur.tb.to);return `${turnBig(to,'lo prende o rilancia l’incentivo')}${forSelect()}<p class="muted center" style="margin:4px 0 0">${p.id===me.pid?'Hai':esc(p.name)+' ha'} <b class="money">${p.budget}</b> crediti</p>`}
   if(st.cur.leader===p.id)return `${forSelect()}<p class="center" style="font-weight:800;font-size:18px;margin:14px 0 0;color:var(--gold)">${p.id===me.pid?'Sei in testa!':esc(p.name)+' è in testa!'}</p><p class="muted center" style="margin:4px 0 10px">${waitTxt()}</p>${wal}`;
   if(st.cur.passed.includes(p.id))return `${forSelect()}<p class="center" style="font-weight:800;font-size:18px;margin:14px 0 0">${p.id===me.pid?'Hai passato':esc(p.name)+' ha passato'}</p><p class="muted center" style="margin:4px 0 10px">${waitTxt()}</p>${wal}`;
   const sk=canSkip(p)?`<button type="button" class="ghost" id="bSk">${p.skips>0?`Skip gratis (${p.skips} rimasti)`:`Skip · costa ${skipCost(p)} crediti`}</button>`:'';
@@ -6265,7 +6337,7 @@ let bidMaxH=0;
 function updateBid(){
   if(st.phase!=='bid'||!$('pr'))return;
   // a turno, con più persone sullo stesso telefono: si passa da soli a chi tocca
-  if(role==='host'&&turnOn()&&st.cur.turn){const t=P(st.cur.turn);if(t&&(t.id===me.pid||t.local&&!t.bot)&&myPid()!==t.id)forPid=t.id}
+  if(role==='host'&&(turnOn()||st.cur.tb)&&st.cur.turn){const t=P(st.cur.turn);if(t&&(t.id===me.pid||t.local&&!t.bot)&&myPid()!==t.id)forPid=t.id}
   const pr=$('pr');pr.textContent=st.cur.price;
   if(st.cur.price!==lastPrice){if(lastPrice>=0&&st.cur.price>0){pr.classList.remove('bump');void pr.offsetWidth;pr.classList.add('bump');beep(880,.08,.06,'triangle')}lastPrice=st.cur.price}
   const l=P(st.cur.leader);
@@ -6275,7 +6347,7 @@ function updateBid(){
   /* il riquadro delle offerte non si accorcia mai durante l'asta di un personaggio: se si accorciasse la pagina
      risalirebbe e al tocco successivo il dito finirebbe sul tasto sbagliato */
   const bb=$('bidBox');if(bb){const h=bb.offsetHeight;if(h>bidMaxH)bidMaxH=h;bb.style.minHeight=bidMaxH?bidMaxH+'px':''}
-  $('bidBox').innerHTML=bidBoxHTML()+bountyHTML()+(role==='host'&&stuck()?`<div class="row" style="margin-top:12px"><button type="button" class="ghost" id="bNow">${turnOn()&&st.cur.turn?'Fai passare '+esc(P(st.cur.turn)?.name||'chi manca')+': non è collegato':'Chiudi l\'asta: gli altri non sono collegati'}</button></div>`:'');
+  $('bidBox').innerHTML=bidBoxHTML()+bountyHTML()+(role==='host'&&stuck()?`<div class="row" style="margin-top:12px"><button type="button" class="ghost" id="bNow">${st.cur.tb?'Dai il personaggio a '+esc(P(st.cur.tb.to)?.name||'chi manca')+': non è collegato':turnOn()&&st.cur.turn?'Fai passare '+esc(P(st.cur.turn)?.name||'chi manca')+': non è collegato':'Chiudi l\'asta: gli altri non sono collegati'}</button></div>`:'');
   if(v&&$('cv')){$('cv').value=v;if(f)$('cv').focus()}
   if($('cv')){const chk=()=>{const p=P(myPid()),x=Number($('cv').value),mx=p?maxBid(p):0,w=$('cvW');if(!w)return;
     let m='';if($('cv').value!==''){if(!Number.isFinite(x)||x<=st.cur.price)m=`Devi offrire più di ${st.cur.price}.`;else if(x>mx)m=`Troppo! Puoi offrire al massimo ${mx}${p&&p.budget>mx?` (hai ${p.budget} crediti ma devi tenerne per i posti liberi)`:''}.`}
@@ -6284,7 +6356,9 @@ function updateBid(){
 let logOpen=false;
 let drawerOpen=(()=>{try{return localStorage.getItem('asta-drawer')==='1'}catch{return false}})();
 function drawerHead(){
-  return `<span class="drwRows">${st.players.map(p=>{const bid=st.phase==='bid'&&st.cur,tn=bid?(turnOn()?st.cur.turn===p.id:false):(st.phase==='ready'||st.phase==='sold')&&!allFull()&&upNext()===p.id,out=bid&&st.cur.passed.includes(p.id),lead=bid&&st.cur.leader===p.id;return `<span class="drwRow${tn?' on':''}${out?' out':''}" style="--pc:${pcol(p)}"><i style="background:${pcol(p)}">${esc(p.name.charAt(0).toUpperCase())}</i><span class="nm">${esc(p.name)}${p.id===me.pid?' (tu)':''}${tn?'<em class="tTurn">'+(bid?'tocca a '+(p.id===me.pid?'te':'lui'):'gira la ruota')+'</em>':out?'<em class="tOut">ha passato</em>':lead?'<em class="tLead">in testa</em>':''}</span><b class="money">${p.budget}</b><span>${p.team.length}/${st.cfg.size}</span>${skOn()?`<span>${p.skips||0} skip</span>`:''}</span>`}).join('')}</span><span class="drwA">${drawerOpen?'Chiudi ▾':'Dettagli ▴'}</span>`;
+  return `<span class="drwRows">${st.players.map(p=>{const bid=st.phase==='bid'&&st.cur,race=bid&&st.cur.tb,tn=bid?((turnOn()||race)?st.cur.turn===p.id:false):(st.phase==='ready'||st.phase==='sold')&&!allFull()&&upNext()===p.id,full=bid&&p.team.length>=st.cfg.size,out=bid&&!full&&st.cur.passed.includes(p.id),lead=bid&&!race&&st.cur.leader===p.id,payer=race&&st.cur.tb.p===p.id,poor=bid&&!race&&!full&&!out&&!lead&&st.cur.price>0&&maxBid(p)<=st.cur.price;
+    const tag=tn?'<em class="tTurn">'+(bid?(race?'deve decidere':'tocca a '+(p.id===me.pid?'te':'lui')):'gira la ruota')+'</em>':full?'<em class="tFull">al completo</em>':out?'<em class="tOut">ha passato</em>':payer?'<em class="tLead">paga '+st.cur.tb.v+'</em>':lead?'<em class="tLead">in testa</em>':poor?'<em class="tPoor">troppo caro</em>':'';
+    return `<span class="drwRow${tn?' on':''}${out?' out':''}${full||poor?' dim':''}" style="--pc:${pcol(p)}"><i style="background:${pcol(p)}">${p.bot?'&#129302;':esc(p.name.charAt(0).toUpperCase())}</i><span class="nm">${esc(p.name)}${p.id===me.pid?' (tu)':''}${tag}</span><b class="money">${p.budget}</b><span>${p.team.length}/${st.cfg.size}</span>${skOn()?`<span>${p.skips||0} skip</span>`:''}</span>`}).join('')}</span><span class="drwA">${drawerOpen?'Chiudi ▾':'Dettagli ▴'}</span>`;
 }
 function logLine(e){
   const n=id=>{const p=P(id);return p?`<b style="color:${pcol(p)}">${esc(p.name)}</b>`:'?'},c=`<b>${esc(e.c||'')}</b>`;
@@ -6297,7 +6371,8 @@ function logLine(e){
     case 'sold':return `${c} va a ${n(e.p)} per <b class="money">${e.v}</b>`;
     case 'auto':return `Nessuno offre: ${c} va a chi l'ha girato, ${n(e.p)}, per <b class="money">1</b>`;
     case 'discard':return `${c} viene scartato`;
-    case 'bty':return `${n(e.p)} mette un incentivo di <b class="money">${e.v}</b> su ${c}`;
+    case 'bty':return `${n(e.p)} paga <b class="money">${e.v}</b> perché ${e.to?n(e.to):'un altro'} prenda ${c}`;
+    case 'btytake':return `${n(e.p)} accetta l'incentivo e prende ${c}`;
     case 'btyget':return `${n(e.p)} incassa l'incentivo di <b class="money">${e.v}</b> per ${c}`;
     case 'swapbuy':return `${n(e.p)} compra uno scambio (<b class="money">${e.v}</b>)`;
     case 'gift':return `${n(e.p)} è senza crediti: ${c} è suo gratis`;
@@ -6638,8 +6713,9 @@ document.addEventListener('click',e=>{
   if(el.closest('#bCv')){const v=Number($('cv').value),p=P(myPid());if(v&&p&&v>st.cur.price&&v<=maxBid(p))act({t:'bid',v,for:myPid()});return}
   const v=el.closest('.vote');if(v){act({t:'vote',target:v.dataset.id,for:myPid()});return}
   if(el.closest('#bPass')){act({t:'pass',for:myPid()});return}
-  if(el.closest('#bNow')&&role==='host'){if(stuck()){if(turnOn()&&st.cur.turn){if(P(st.cur.turn))pass(st.cur.turn);else{setTurn(st.cur.turn);if(!checkClose())broadcast()}}else sold()}return}
+  if(el.closest('#bNow')&&role==='host'){if(stuck()){if(st.cur.tb){raceTake(st.cur.tb.to)}else if(turnOn()&&st.cur.turn){if(P(st.cur.turn))pass(st.cur.turn);else{setTurn(st.cur.turn);if(!checkClose())broadcast()}}else sold()}return}
   const bt=el.closest('.btyB');if(bt){act({t:'bty',v:Number(bt.dataset.v),for:myPid()});return}
+  if(el.closest('#bTake')){act({t:'take',for:myPid()});return}
   if(el.closest('#bSk')){act({t:'skip',for:myPid()});return}
   if(el.closest('#bBuy')){act({t:'buy',for:myPid()});return}
   const pl=el.closest('.plB');if(pl&&st.place){act({t:'place',slot:Number(pl.dataset.i),for:st.place});return}
@@ -6726,7 +6802,7 @@ const QC=(()=>{
 window.__asta={QC,bioClean,toIt,BIOX,get st(){return st},end,judgePrompt,doAct,spin,broadcast,dbPool,lvAt,imgScore,eraOf,dbLoadImgs,imgsOf,curveG,powPts,fileOf,isLate,usePre,postOf,storeGame,gamesIdx,downloadGame,loadGame,dbImg,DB,simScore};
 render();
 handleHash();
-const BUILD='2026-12-10b';
+const BUILD='2026-12-10e';
 /* Tocchi sicuri: se un tasto si e' appena spostato (lo schermo si e' aggiornato e ha spinto giu' o su i tasti)
    oppure sotto il dito e' cambiato tasto tra quando lo appoggi e quando lo alzi, quel tocco non conta:
    cosi' non si preme per sbaglio il tasto che e' scivolato al posto di quello voluto. */
