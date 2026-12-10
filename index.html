@@ -581,8 +581,8 @@ const fixName=n=>{n=String(n||'');const i=n.indexOf(', ');return i>0?n.slice(i+2
 /* personaggi: AniList (una richiesta per tutti gli anime), MyAnimeList come riserva, salvati sul telefono per sempre */
 const AL='https://graphql.anilist.co';
 const cKey=a=>'asta-ch-'+a.id+(a.wd?'-'+hashS(JSON.stringify(pplW(a.wd))):'');
-function cached(a){if(isPk(a.id))return null;try{const c=JSON.parse(localStorage.getItem(cKey(a))||'null');if(a.id<0&&c&&c.v!==2)return null;return c&&Array.isArray(c.list)&&c.list.length?c.list:null}catch{return null}}
-function keep(a,list){try{localStorage.setItem(cKey(a),JSON.stringify({at:Date.now(),v:2,list}))}catch{}}
+function cached(a){if(isPk(a.id))return null;try{const c=JSON.parse(localStorage.getItem(cKey(a))||'null');if(!c||c.v!==3)return null;return c&&Array.isArray(c.list)&&c.list.length?c.list:null}catch{return null}}
+function keep(a,list){try{localStorage.setItem(cKey(a),JSON.stringify({at:Date.now(),v:3,list}))}catch{}}
 let alDownT=0; // AniList spento: per qualche minuto non riprovo nemmeno, così ricerca e caricamento passano subito alle riserve
 async function alQuery(query,variables){
   if(Date.now()<alDownT)return null;
@@ -671,11 +671,11 @@ async function fromGame(a){
   for(const wiki of wikis.slice(0,5)){
   for(const cat of GAME_CATS){
     let pages=[];
-    try{let cont={};for(let i=0;i<4;i++){const d=await fdApi(wiki,{action:'query',generator:'categorymembers',gcmtitle:'Category:'+cat,gcmlimit:'50',gcmtype:'page',prop:'pageimages|info',piprop:'thumbnail',pithumbsize:'400',...cont});
+    try{let cont={};for(let i=0;i<10;i++){const d=await fdApi(wiki,{action:'query',generator:'categorymembers',gcmtitle:'Category:'+cat,gcmlimit:'50',gcmtype:'page',prop:'pageimages|info',piprop:'thumbnail',pithumbsize:'400',...cont});
       pages.push(...Object.values(d.query?.pages||{}));if(!d.continue)break;cont=d.continue}}catch{break} // wiki che non esiste: si passa alla prossima
     pages=pages.filter(p=>p.title!==cat&&p.title!==cat.replace(/s$/,'')&&!/[\/:]/.test(p.title)&&!/^(list|category|gallery|template)\b/i.test(p.title));
     if(pages.length<6)continue;
-    const max=cat==='Characters'?40:90;
+    const max=cat==='Characters'?100:CMAX;
     const out=pages.filter(p=>okImg(p.thumbnail?.source)).sort((x,y)=>cat==='Characters'?(y.length||0)-(x.length||0):x.title.localeCompare(y.title)).slice(0,max)
       .map(p=>({id:'fd'+wiki+'_'+p.pageid,n:p.title.replace(/\s*\([^)]*\)\s*$/,'').slice(0,40),a:a.n,img:p.thumbnail.source.replace(/scale-to-width-down\/\d+/,'scale-to-width-down/400'),gm:1})).filter((x,i,l)=>l.findIndex(y=>y.n.toLowerCase()===x.n.toLowerCase())===i); // stesso personaggio in più giochi: una volta sola
     if(out.length>=4)return out;
@@ -735,7 +735,7 @@ function openPick(cid){
 }
 async function fromWikidata(a){
   if(!isPeople(a.id)){const g=await fromGame(a).catch(()=>null);if(g)return g}
-  const Q=wdQ(a.id),agg=new Map(),max=isPeople(a.id)?clampN(a.wd?.k,10,80,30):30;
+  const Q=wdQ(a.id),agg=new Map(),max=isPeople(a.id)?clampN(a.wd?.k,10,80,30):80;
   if(isPeople(a.id)){
     for(const x of await wdPeople(a))if(!agg.has(x.k))agg.set(x.k,x);
   }else{
@@ -801,19 +801,30 @@ async function wdSearch(q){
   return out.slice(0,6);
 }
 const mediaRef=a=>a.id<0?`Media(id:${-a.id})`:`Media(idMal:${a.id},type:ANIME)`;
+/* tutti i personaggi che contano (protagonisti e secondari, i comparse solo se servono), fino a CMAX: pagine da 25 (il massimo di AniList) */
+const CMAX=150;
+const alNode=e=>e&&e.node&&{id:e.node.id,n:e.node.name?.full,img:e.node.image?.large,r:e.role,f:e.node.favourites||0};
+function alPick(a,nodes){
+  const sn=new Set(),l=nodes.filter(x=>x&&x.n&&okImg(x.img)&&!/default\.jpg/.test(x.img)&&!sn.has(x.id)&&sn.add(x.id));
+  const main=l.filter(x=>x.r!=='BACKGROUND'),pick=main.length>=12?main:l; // le comparse solo se i personaggi veri sono pochi
+  return pick.slice(0,CMAX).map(x=>({id:'al'+x.id,n:String(x.n),a:a.n,img:x.img}));
+}
 async function fromAniList(list){
-  const out={};
+  const out={},F='pageInfo{hasNextPage} edges{role node{id name{full} image{large} favourites}}';
   for(let i=0;i<list.length;i+=8){
     const part=list.slice(i,i+8);
-    const q='query{'+part.map((a,j)=>`a${j}:${mediaRef(a)}{characters(sort:[FAVOURITES_DESC],perPage:25){nodes{id name{full} image{large}}}${a.id<0?' c2:characters(sort:[FAVOURITES_DESC],page:2,perPage:25){nodes{id name{full} image{large}}}':''}}`).join(' ')+'}';
+    const q='query{'+part.map((a,j)=>`a${j}:${mediaRef(a)}{characters(sort:[ROLE,FAVOURITES_DESC],perPage:25){${F}}}`).join(' ')+'}';
     const d=await alQuery(q);
-    part.forEach((a,j)=>{
-      const m0=d?.data?.[`a${j}`],n0=m0?.characters?.nodes;
-      if(!Array.isArray(n0))return;const sn=new Set(),nodes=[...n0,...(m0.c2?.nodes||[])].filter(x=>x&&!sn.has(x.id)&&sn.add(x.id));
-      const l=nodes.filter(x=>x&&okImg(x.image?.large)&&!/default\.jpg/.test(x.image.large)&&x.name?.full).slice(0,a.id<0?48:24)
-        .map(x=>({id:'al'+x.id,n:String(x.name.full),a:a.n,img:x.image.large}));
-      if(l.length)out[a.id]=l;
-    });
+    for(const [j,a] of part.entries()){
+      const ch=d?.data?.[`a${j}`]?.characters;if(!ch||!Array.isArray(ch.edges))continue;
+      const nodes=ch.edges.map(alNode);let more=ch.pageInfo?.hasNextPage;
+      for(let p=2;more&&p<=8;p++){ // le pagine dopo la prima, una alla volta (AniList non accetta troppe richieste di fila)
+        const d2=await alQuery(`query{a:${mediaRef(a)}{characters(sort:[ROLE,FAVOURITES_DESC],page:${p},perPage:25){${F}}}}`).catch(()=>null);
+        const c2=d2?.data?.a?.characters;if(!c2)break;nodes.push(...(c2.edges||[]).map(alNode));more=c2.pageInfo?.hasNextPage;
+        if(nodes.filter(x=>x&&x.r!=='BACKGROUND').length>=CMAX)break;
+      }
+      const l=alPick(a,nodes);if(l.length)out[a.id]=l;
+    }
   }
   return out;
 }
@@ -825,7 +836,7 @@ async function fromJikan(a){
     if(!r.ok)return null;
     const d=await r.json();
     const l=(d.data||[]).filter(x=>x.character&&okImg(x.character.images?.jpg?.image_url)&&!/questionmark/.test(x.character.images.jpg.image_url))
-      .sort((x,y)=>(y.favorites||0)-(x.favorites||0)).slice(0,24)
+      .sort((x,y)=>(x.role==='Main'?0:1)-(y.role==='Main'?0:1)||(y.favorites||0)-(x.favorites||0)).slice(0,CMAX)
       .map(x=>({id:'mal'+x.character.mal_id,n:fixName(x.character.name),a:a.n,img:x.character.images.jpg.image_url}));
     await sleep(500);
     return l.length?l:null;
@@ -844,12 +855,12 @@ async function fromKitsu(a){
   let kid=isKi(a.id)?(-a.id)-5e8:0;
   if(!kid){const l=await kitsuSearch(a.n,5),t=normT(a.n);const hit=l.find(x=>[x.n,x.r,...x.alt].some(y=>normT(y)===t))||l[0];if(!hit)return null;kid=hit.kid}
   const out=[],seen=new Set();
-  for(let off=0;off<60;off+=20){
+  for(let off=0;off<CMAX;off+=20){
     let d;try{const r=await fetch(`${KITSU}/anime/${kid}/characters?include=character&page%5Blimit%5D=20&page%5Boffset%5D=${off}&sort=role&fields%5Bcharacters%5D=canonicalName,image`);if(!r.ok)break;d=await r.json()}catch{break}
     for(const x of d.included||[]){const img=okImg(x.attributes?.image?.original),n=x.attributes?.canonicalName;if(!img||!n||seen.has(x.id))continue;seen.add(x.id);out.push({id:'ki'+x.id,n:String(n).slice(0,40),a:a.n,img})}
     if((d.data||[]).length<20)break;
   }
-  return out.length>=4?out.slice(0,48):null;
+  return out.length>=4?out.slice(0,CMAX):null;
 }
 async function loadChars(list,onStep,noFallback){
   const res={},miss=[];
@@ -1472,7 +1483,19 @@ Jaygarcia Saturn|Saturn;30;95
 Stussy;30;74
 York;30;5
 Shaka;30;5
-Pythagoras;30;5`;
+Pythagoras;30;5
+Bepo;18;34 24:44;p
+Penguin;18;24 24:30;p
+Shachi;18;24 24:30;p
+Caribou;23;44
+Coribou;23;34
+Topman Warcury|Warcury;30;94
+Ethanbaron V. Nusjuro|Nusjuro;30;94
+Shepherd Ju Peter|Ju Peter;30;94
+Marcus Mars|Mars;30;94
+Vegapunk/Atlas|Atlas;30;40
+Vegapunk/Lilith|Lilith;30;30
+Vegapunk/Edison|Edison;30;5`;
 const DB={21:{w:'onepiece',arcs:OP_ARCS,raw:OP_RAW},
 1735:{w:'naruto',arcs:['Salvataggio del Kazekage','Ponte Tenchi (Sasuke)','Hidan e Kakuzu','Le Tre Code','Caccia a Itachi','Invasione di Pain','Summit dei Cinque Kage','Quarta Guerra: inizio','Quarta Guerra: il ritorno degli Edo Tensei','Quarta Guerra: finale'],raw:`Naruto Uzumaki|Naruto;0;28 2:53 5:72 7:72 8:86 9:95
 Sasuke Uchiha|Sasuke;1;34 4:47 6:58 8:82 9:94
@@ -1547,7 +1570,48 @@ Han;7;58
 Utakata;7;55
 Yagura Karatachi|Yagura;7;60
 Kurotsuchi;6;42
-Chōjūrō|Chojuro;6;40`},
+Chōjūrō|Chojuro;6;40
+Kurama|Kyūbi;0;80 7:86 8:90;n7:Kurama
+Gyūki|Hachibi;4;72 8:76;n7:Gyūki
+Shukaku|Ichibi;0;50;s0
+Son Gokū|Yonbi;7;58;s8
+Isobu|Sanbi;3;56
+Matatabi|Nibi;7;56;s8
+Kokuō|Gobi;7;56;s8
+Chōmei|Nanabi;7;56;s8
+Ten-Tails|Dieci Code;9;95
+Hagoromo Ōtsutsuki|Hagoromo;9;96;s99
+Indra Ōtsutsuki|Indra;9;88
+Asura Ōtsutsuki|Asura;9;86
+Hamura Ōtsutsuki|Hamura;9;94;s99
+Hiashi Hyūga|Hiashi;5;48
+Hanabi Hyūga|Hanabi;5;20
+Shikaku Nara|Shikaku;2;40
+Inoichi Yamanaka|Inoichi;5;32
+Chōza Akimichi|Chōza;5;40
+Ibiki Morino|Ibiki;0;34
+Kotetsu Hagane|Kotetsu;2;22
+Izumo Kamizuki|Izumo;2;22
+Akamaru;0;10
+Katsuyu;5;44
+Manda;4;52
+Hanzō;4;54
+Yahiko;4;20
+Fugaku Uchiha|Fugaku;4;56;s99
+Shisui Uchiha|Shisui;4;70;s99
+Ao;6;50
+Akatsuchi;6;34
+C|Shī;6;44
+Omoi;6;36
+Karui;6;34
+Samui;6;38
+A (Third Raikage)|Terzo Raikage;7;70
+Mū;7;64
+Gengetsu Hōzuki|Gengetsu;7;62
+Rasa;7;52
+Kinkaku;7;60
+Ginkaku;7;58
+Rin Nohara|Rin;8;20`},
 269:{w:'bleach',arcs:['Shinigami sostituto','Soul Society: ingresso','Soul Society: salvataggio','Arrancar','Hueco Mundo','Karakura finta','Fullbring','Guerra dei Mille Anni'],raw:`Ichigo Kurosaki|Ichigo;0;20 1:48 2:64 3:66 4:74 5:97 6:72 7:93
 Rukia Kuchiki|Rukia;0;30 4:50 7:68
 Orihime Inoue|Orihime;0;8 1:12 7:18
@@ -1590,7 +1654,7 @@ Ulquiorra Cifer|Ulquiorra;3;78 4:84
 Grimmjow Jaegerjaquez|Grimmjow;3;72 7:74
 Yammy Llargo|Yammy;3;58 5:70
 Coyote Starrk|Starrk;5;80
-Barragan Louisenbairn|Barragan;5;78
+Baraggan Louisenbairn|Barragan;5;78
 Tier Harribel|Harribel;5;74
 Nnoitra Gilga|Nnoitra;4;67
 Szayelaporro Granz|Szayelaporro;4;62
@@ -1623,7 +1687,48 @@ Bambietta Basterbine|Bambietta;7;72
 Äs Nödt|As Nodt;7;74
 Bazz-B;7;74
 Kirio Hikifune|Hikifune;7;70
-Senjumaru Shutara|Senjumaru;7;78`},
+Senjumaru Shutara|Senjumaru;7;78
+Karin Kurosaki|Karin;0;4
+Yuzu Kurosaki|Yuzu;0;2
+Ururu Tsumugiya|Ururu;0;20
+Jinta Hanakari|Jinta;0;10
+Shrieker;0;12
+Marechiyo Ōmaeda|Ōmaeda;2;30 7:36
+Isane Kotetsu|Isane;2;34
+Nanao Ise|Nanao;2;30 7:50
+Yachiru Kusajishi|Yachiru;1;40
+Luppi Antenor|Luppi;3;56
+Edrad Liones|Edrad;3;42
+Dordoni Alessandro Del Socaccio|Dordoni;4;46
+Cirucci Sanderwicci|Cirucci;4;44
+Pesche Guatiche|Pesche;4;20
+Loly Aivirrne|Loly;4;20
+Charlotte Chuhlhourne|Charlotte;5;34
+Findorr Calius|Findorr;5;38
+Emilou Apacci|Apacci;5;44
+Franceska Mila Rose|Mila Rose;5;44
+Cyan Sung-Sun|Sung-Sun;5;44
+Riruka Dokugamine|Riruka;6;30
+Yukio Hans Vorarlberna|Yukio;6;40
+Giriko Kutsuzawa|Giriko;6;44
+Jackie Tristan|Jackie;6;36
+Moe Shishigawara|Moe;6;28
+Quilge Opie|Quilge;7;70
+Robert Accutrone|Robert;7;66
+Cang Du;7;66
+NaNaNa Najahkoop|NaNaNa;7;64
+BG9;7;64
+Driscoll Berci|Driscoll;7;66
+Mask De Masculine|Mask De Masculine;7;70
+Liltotto Lamperd|Liltotto;7;68
+Giselle Gewelle|Giselle;7;66
+Candice Catnipp|Candice;7;68
+Meninas McAllon|Meninas;7;64
+Gremmy Thoumeaux|Gremmy;7;86
+PePe Waccabrada|PePe;7;64
+Royd Lloyd|Royd;7;62
+Ōetsu Nimaiya|Ōetsu;7;88
+Tenjirō Kirinji|Tenjirō;7;86`},
 813:{w:'dragonball',arcs:['Saiyan','Namecc','Freezer','Androidi','Cell','Majin Bu'],raw:`Goku;0;38 1:48 2:72 3:74 4:84 5:92
 Vegeta;0;40 1:46 2:56 3:72 4:76 5:90
 Gohan;0;14 1:36 2:40 4:88 5:90
@@ -1683,7 +1788,10 @@ Uub;5;40
 Ox-King|Re Gyumao;0;14;s99
 Oolong;0;1
 Puar;0;1
-Launch;0;8`},
+Launch;0;8
+Pui Pui;5;28
+Yakon;5;34
+King Vegeta|Re Vegeta;1;40;s99`},
 30694:{w:'dragonball',arcs:['Battaglia degli dei','La resurrezione di F','Universo 6','Goku Black','Torneo del Potere'],raw:`Goku;0;60 2:72 3:78 4:96
 Vegeta;0;56 2:72 3:76 4:90
 Gohan;0;40 4:76
@@ -1726,20 +1834,33 @@ Videl;0;20
 Bulma;0;0
 Supreme Kai|Kaiohshin;0;40
 Pan;0;8
-Uub;4;44`},
+Uub;4;44
+Master Roshi|Maestro Muten;4;30
+Jaco;1;12
+Shisami;1;30
+Gowasu;3;20;s99
+Belmod;4;90
+Kahseral;4;70
+Anilaza;4;80
+Obni;4;70
+Saonel;4;66
+Pirina;4;66
+Jimeze;4;64
+Ganos;4;60
+Cocotte;4;60`},
 40748:{w:'jujutsu-kaisen',arcs:['Introduzione (Sukuna)','Utero maledetto','Incidente di Yoshino','Scambio con Kyoto','Pitture della morte','Passato di Gojo','Incidente di Shibuya','Culling Game','Battaglia di Shinjuku'],raw:`Yuji Itadori|Yuji;0;34 3:46 6:56 7:62 8:76
 Megumi Fushiguro|Megumi;0;34 3:40 6:48
 Nobara Kugisaki|Nobara;0;28 4:36
 Satoru Gojo|Gojo;0;95 8:96
 Sukuna;0;80 6:92 8:98
 Kento Nanami|Nanami;2;56
-Maki Zen'in|Maki;3;38 7:88
+Maki Zenin|Maki;3;38 7:88
 Toge Inumaki|Inumaki;3;40
 Panda;3;38
 Yuta Okkotsu|Yuta;3;85;s7
 Aoi Todo|Todo;3;58 6:60
 Noritoshi Kamo|Kamo;3;40
-Mai Zen'in|Mai;3;24
+Mai Zenin|Mai;3;24
 Momo Nishimiya|Momo;3;24
 Kasumi Miwa|Miwa;3;22
 Kokichi Muta|Mechamaru;3;50
@@ -1761,10 +1882,10 @@ Junpei Yoshino|Junpei;2;16
 Shoko Ieiri|Shoko;0;10;s99
 Kiyotaka Ijichi|Ijichi;0;8;s99
 Mei Mei;3;56
-Naoya Zen'in|Naoya;6;62
-Naobito Zen'in|Naobito;6;72
-Jinichi Zen'in|Jinichi;6;56
-Ogi Zen'in|Ogi;6;58
+Naoya Zenin|Naoya;6;62
+Naobito Zenin|Naobito;6;72
+Jinichi Zenin|Jinichi;6;56
+Ogi Zenin|Ogi;6;58
 Hajime Kashimo|Kashimo;7;84
 Hiromi Higuruma|Higuruma;7;72
 Fumihiko Takaba|Takaba;7;70
@@ -1785,7 +1906,26 @@ Reggie Star|Reggie;7;50
 Haruta Shigemo|Haruta;6;30
 Juzo Kumiya|Juzo;6;26
 Miguel;6;70
-Larue;6;50`},
+Larue;6;50
+Wasuke Itadori|Wasuke;0;2
+Arata Nitta|Arata;3;20
+Akari Nitta|Akari;2;4
+Yu Haibara|Haibara;5;30
+Mimiko Hasaba|Mimiko;5;14
+Nanako Hasaba|Nanako;5;14
+Mahoraga|Mahoraga;6;88
+Ogami;6;30
+Jiro Awasaka|Awasaka;6;42
+Tengen;5;20;s99
+Dabura Karaba|Dabura;7;70
+Kurourushi;7;56
+Remi;7;30
+Rozetsu;7;50
+Iori Hazenoki|Hazenoki;7;44
+Haba;7;40
+Hagane Daido|Daido;7;50
+Dhruv Lakdawalla|Dhruv;7;56
+Rokujushi Miyo|Miyo;7;48`},
 38000:{w:'kimetsu-no-yaiba',arcs:['Selezione finale','Asakusa (Muzan)','Casa del tamburo','Monte Natagumo','Riabilitazione','Treno Mugen','Quartiere dei piaceri','Villaggio dei forgiatori','Addestramento Hashira','Castello dell\'Infinito','Finale'],raw:`Tanjiro Kamado|Tanjiro;0;24 3:32 5:40 6:52 7:58 9:70 10:74
 Nezuko Kamado|Nezuko;0;20 3:30 6:50 7:52
 Zenitsu Agatsuma|Zenitsu;0;26 3:32 6:46 9:66
@@ -1834,7 +1974,17 @@ Kiriya Ubuyashiki|Kiriya;9;0
 Spider Demon (Father)|Demone ragno padre;3;32
 Kamanue;5;30
 Rokuro;5;40
-Swamp Demon|Demone della palude;1;22`},
+Swamp Demon|Demone della palude;1;22
+Shinjuro Rengoku|Shinjuro;5;40;s99
+Senjuro Rengoku|Senjuro;5;4
+Hinatsuru;6;20
+Suma;6;16
+Makio;6;20
+Spider Demon (Mother)|Demone ragno madre;3;24
+Spider Demon (Son)|Demone ragno figlio;3;26
+Spider Demon (Daughter)|Demone ragno figlia;3;22
+Wakuraba;5;34
+Mukago;5;30`},
 31964:{w:'myheroacademia',arcs:['Esame d\'ingresso','USJ','Festival sportivo','Stain (Hosu)','Esami finali','Campo estivo','Kamino','Licenza provvisoria','Shie Hassaikai','Festival della scuola','Endeavor e Hood','Allenamento congiunto','Liberazione Paranormale','Guerra finale'],raw:`Izuku Midoriya|Deku;0;10 2:24 3:30 5:38 7:42 8:66 11:66 12:66 13:90
 Katsuki Bakugo|Bakugo;0;34 5:40 8:46 12:60 13:80
 Shoto Todoroki|Todoroki;0;38 7:46 12:62 13:76
@@ -1896,7 +2046,7 @@ Inasa Yoarashi|Inasa;7;42
 Camie Utsushimi|Camie;7;20
 Fat Gum;8;56
 Sir Nighteye|Nighteye;8;52
-Rappa;8;48
+Kendo Rappa|Rappa;8;48
 Re-Destro;12;76
 Gigantomachia;12;84
 Lady Nagant;13;68
@@ -1906,7 +2056,29 @@ Ryukyu;7;56
 Mt. Lady;0;40
 Kamui Woods;0;38
 Gang Orca;7;52
-Nana Shimura;8;60;s99`},
+Nana Shimura;8;60;s99
+Tetsutetsu Tetsutetsu|Tetsutetsu;2;24 12:36
+Mei Hatsume|Mei Hatsume;2;8
+Ibara Shiozaki|Ibara;2;22
+Pony Tsunotori|Pony;2;20
+Setsuna Tokage|Tokage;5;22
+Tensei Ida|Ingenium;3;46
+Nomu (U.S.J.)|Nomu (USJ);1;80
+Hood;10;76
+Tomoko Shiretoko|Ragdoll;5;22
+Shino Sosaki|Mandalay;5;30
+Ryuko Tsuchikawa|Pixie-Bob;5;30
+Yawara Chatora|Tiger;5;40
+Kota Izumi|Kota;5;2
+Seiji Shishikura|Shishikura;7;34
+Yo Shindo|Shindo;7;38
+Hari Kurono|Chronostasis;8;40
+Joi Irinaka|Mimic;8;34
+Hekiji Tengai|Tengai;8;40
+Tomoyasu Chikazoku|Skeptic;12;40
+Koku Hanabata|Trumpet;12;38
+Chitose Kizuki|Curious;12;34
+Geten;12;54`},
 11061:{w:'hunterxhunter',arcs:['Esame Hunter','Famiglia Zoldyck','Torre Celeste','Yorknew City','Greed Island','Formichimere','Elezioni'],raw:`Gon Freecss|Gon;0;20 2:30 4:46 5:60
 Killua Zoldyck|Killua;0;34 2:38 4:50 5:64
 Kurapika;0;18 3:72 6:72
@@ -1963,7 +2135,35 @@ Cheadle Yorkshire|Cheadle;6;60;s99
 Pariston Hill|Pariston;6;50;s99
 Ging Freecss|Ging;6;88;s99
 Mito Freecss|Mito;0;0
-Cluck;6;40`},
+Cluck;6;40
+Ponzu;0;12
+Bodoro;0;24
+Kikyo Zoldyck|Kikyo;1;60
+Gotoh;1;40
+Canary;1;30
+Gido;2;28
+Riehlvelt;2;32
+Sadaso;2;26
+Melody|Senritsu;3;30
+Basho;3;40
+Squala;3;18
+Dalzollene;3;30
+Abengane;4;34
+Goreinu;4;30
+Binolt;4;28
+Sub;4;40
+Bara;4;38
+Chimera Ant Queen|Regina Formichimera;5;40
+Meleoron;5;44
+Cheetu;5;46
+Rammot;5;40
+Palm Siberia|Palm;5;40
+Tsubone;6;60
+Botobai Gigante|Botobai;6;60
+Mizaistom Nana|Mizaistom;6;60
+Saccho Kobayakawa|Saccho;6;48
+Gel;6;46
+Kanzai;6;40`},
 16498:{w:'attackontitan',arcs:['Caduta di Shiganshina','Trost','Gigante femmina','Clash dei giganti','Rivolta','Ritorno a Shiganshina','Marley','Guerra per Paradis','Finale'],raw:`Eren Yeager|Eren;0;10 1:50 2:68 6:80 8:99
 Mikasa Ackerman|Mikasa;0;40 1:62 5:72 8:78
 Armin Arlert|Armin;0;8 5:76 8:80
@@ -2009,7 +2209,17 @@ Eren Kruger|Kruger;6;66;s99
 Frieda Reiss|Frieda;4;50;s99
 Uri Reiss|Uri;5;70;s99
 Kiyomi Azumabito|Kiyomi;7;0
-Dina Fritz|Dina;5;10 5:40`},
+Dina Fritz|Dina;5;10 5:40
+Gunther Schultz|Gunther;2;40
+Eld Jinn|Eld;2;44
+Rico Brzenska|Rico;1;34
+Ian Dietrich|Ian;1;30
+Nanaba;3;36
+Gelgar;3;30
+Hitch Dreyse|Hitch;4;14
+Marlo Freudenberg|Marlo;4;20
+Traute Caven|Traute;4;40
+Niccolo|Nicolo;6;10`},
 30276:{w:'onepunchman',arcs:['Introduzione','Re del Mare Profondo','Boros','Associazione dei mostri','Raid alla tana dei mostri'],raw:`Saitama;0;100
 Genos;0;46 2:54 4:62
 Speed-o'-Sound Sonic|Sonic;0;38 4:48
@@ -2057,7 +2267,25 @@ Geryuganshoop;2;66
 Golden Ball;2;30
 Do-S;4;54
 Amai Mask;1;70
-Bofoi;2;70`},
+Bofoi;2;70
+Mosquito Girl;0;30
+Beast King;0;42
+Armored Gorilla;0;40
+Dr. Genus;0;8
+Hammerhead;0;22
+Stinger;1;30
+Okamaitachi;3;46
+Bushidrill;3;44
+Iaian;3;44
+Spring Mustachio;3;26
+Death Gatling;3;30
+Golden Sperm;4;78
+Overgrown Rover;4;76
+Nyan;4;66
+Fuhrer Ugly;4;70
+Bug God;4;64
+Royal Ripper;4;66
+Choze;4;60`},
 44511:{w:'chainsaw-man',arcs:['Introduzione','Diavolo Pipistrello','Diavolo Eternità','Katana Man','Ragazza Bomba (Reze)','Assassini internazionali','Diavolo Pistola','Finale della prima parte'],raw:`Denji;0;30 2:38 4:62 7:70
 Pochita;0;99;s7
 Power;0;28 4:32 7:40
@@ -2091,7 +2319,11 @@ Arai;2;14
 Tolka;5;30
 Hirofumi Yoshida|Yoshida;5;54
 Typhoon Devil|Diavolo Tifone;4;54
-Spider Devil|Diavolo Ragno;2;40`},
+Spider Devil|Diavolo Ragno;2;40
+Long;5;44
+Pingtsi;5;50
+Cosmo;5;40
+Hell Devil|Diavolo dell'Inferno;5;84;s5`},
 5114:{w:'fma',arcs:['Lior','Laboratorio 5','Greed e Devil\'s Nest','Est (Ishval)','Briggs','Il Giorno Promesso'],raw:`Edward Elric|Edward;0;42 5:56
 Alphonse Elric|Alphonse;0;38 5:44
 Roy Mustang|Mustang;0;64 3:70 5:74
@@ -2134,7 +2366,16 @@ Zampano;3;28
 Jerso;3;28
 Tim Marcoh|Marcoh;1;10
 Basque Grand;3;48;s99
-Greed (Ling)|Greed-Ling;5;72`},
+Greed (Ling)|Greed-Ling;5;72
+Maria Ross|Ross;1;24
+Denny Brosh|Brosh;1;20
+Slicer Brothers|Fratelli Slicer;1;34
+Sig Curtis|Sig;2;54
+Martel;2;28
+Dolcetto;2;30
+Roa;2;36
+Grumman;3;30;s99
+Scar's brother|Fratello di Scar;3;40;s99`},
 14719:{w:'jojo',arcs:['Phantom Blood','Battle Tendency','Stardust Crusaders','Diamond is Unbreakable','Vento Aureo','Stone Ocean'],raw:`Jonathan Joestar|Jonathan;0;44
 Dio Brando|Dio;0;40 2:88
 Robert E. O. Speedwagon|Speedwagon;0;8
@@ -2192,8 +2433,49 @@ F.F.;5;50
 Weather Report;5;78
 Narciso Anasui|Anasui;5;60
 Emporio Alniño|Emporio;5;10
-Enrico Pucci|Pucci;5;80 5:96`},
-34572:{w:'blackclover',arcs:['Esame e Tori Neri','Dungeon','Occhio della Notte Bianca','Reame di Diamante e Raid','Torneo reale','Reincarnazione degli elfi','Regno di Spade'],raw:`Asta;0;20 2:34 5:56 6:78
+Enrico Pucci|Pucci;5;80 5:96
+Wang Chan;0;30
+Dire;0;40
+Messina;1;40
+Rubber Soul;2;42
+Steely Dan;2;30
+J. Geil;2;48
+Gray Fly;2;38
+Devo;2;40
+Midler;2;50
+Mariah;2;48
+Alessi;2;44
+Chaka;2;40
+Kenny G.;2;30
+Tonio Trussardi|Tonio;3;10
+Toshikazu Hazamada|Hazamada;3;30
+Mikitaka Hazekura|Mikitaka;3;30
+Yuya Fungami|Yuya;3;40
+Tamami Kobayashi|Tamami;3;20
+Yoshihiro Kira|Yoshihiro;3;20
+Hayato Kawajiri|Hayato;3;4
+Illuso;4;56
+Formaggio;4;48
+Pesci;4;56
+Melone;4;50
+Squalo;4;50
+Tiziano;4;44
+Sale;4;46
+Mario Zucchero|Zucchero;4;40
+Secco;4;60
+Vinegar Doppio|Doppio;4;60
+Gwess;5;30
+Johngalli A|Johngalli A.;5;50
+Thunder McQueen;5;30
+Miraschon;5;40
+Lang Rangler;5;44
+Sports Maxx;5;56
+Viviano Westwood;5;40
+Kenzou;5;48
+Ungalo;5;54
+Rikiel;5;50
+Donatello Versus|Versus;5;56`},
+34572:{w:'blackclover',arcs:['Esame e Tori Neri','Dungeon','Occhio della Notte Bianca','Reame di Diamante e Raid','Torneo reale','Reincarnazione degli elfi','Regno di Spade'],raw:`Asta;0;20 1:26 2:34 5:56 6:78
 Yuno;0;24 2:36 5:58 6:80
 Noelle Silva|Noelle;0;14 4:34 6:66
 Yami Sukehiro|Yami;0;64 6:70
@@ -2241,12 +2523,24 @@ Vanica Zogratis|Vanica;6;80
 Zenon Zogratis|Zenon;6;80
 Lucifero;6;98
 Liebe;2;60 6:70
-Lumiere Silvamillion Clover|Lumiere;5;70;s99`},
+Lemiel Silvamillion Clover|Lumiere;5;70;s99
+Mars;1;24 3:50
+Rades Spirito|Rades;2;32
+Sol Marron|Sol;4;36
+Kirsch Vermillion|Kirsch;4;46
+Kiato;4;40
+En Ringard|En;4;40
+Kaiser Granvorka|Kaiser;4;50
+Sekke Bronzazza|Sekke;4;20
+Witch Queen|Regina delle Streghe;3;72
+Megicula;6;88
+Lolopechka;6;70
+Damnatio Kira;6;70`},
 6702:{w:'fairytail',arcs:['Inizio (Macao)','Lullaby','Isola di Galuna','Phantom Lord','Torre del Paradiso','Battaglia di Fairy Tail','Oración Seis','Edolas','Isola Tenrou','Grandi Giochi di Magia','Tartaros','Avatar e Alvarez'],raw:`Natsu Dragneel|Natsu;0;22 1:30 3:31 4:54 5:54 6:56 8:56 9:62 10:72 11:88
 Lucy Heartfilia|Lucy;0;8 9:24 11:40
 Happy;0;2
-Gray Fullbuster|Gray;0;20 2:26 9:52 10:66 11:76
-Erza Scarlet|Erza;0;34 4:42 9:62 11:78
+Gray Fullbuster|Gray;0;20 2:32 4:40 8:54 9:56 10:66 11:76
+Erza Scarlet|Erza;0;34 4:42 8:56 9:62 11:78
 Wendy Marvell|Wendy;6;14 9:40 11:52
 Carla|Charle;6;2
 Makarov Dreyar|Makarov;0;60;s3
@@ -2261,7 +2555,7 @@ Levy McGarden|Levy;0;10
 Gildarts Clive|Gildarts;8;80
 Mystogan;0;56;s7
 Jellal Fernandes|Jellal;4;54 9:72
-Ultear Milkovich|Ultear;8;62
+Ultear Milkovich|Ultear;8;54
 Meredy;8;36
 Zeref Dragneel|Zeref;8;96;s11
 Acnologia;8;99;s9
@@ -2305,7 +2599,85 @@ Bickslow;5;34
 Evergreen;5;30
 Romeo Conbolt|Romeo;0;4 9:20
 Macao Conbolt|Macao;0;14
-Wakaba Mine|Wakaba;0;10`},
+Wakaba Mine|Wakaba;0;10
+Loke|Loke;0;30 4:40 9:50 11:56
+Aquarius;0;46 9:52;s0
+Taurus;0;28 9:36
+Cancer;0;24 9:32
+Virgo;0;24 9:34
+Aries;4;22 9:30
+Sagittarius;6;20 9:28
+Scorpio;6;34 9:40
+Gemini;6;26 9:32
+Capricorn;8;56 9:58
+Libra;9;32
+Pisces;9;36
+Plue;0;1
+Celestial Spirit King|Re degli Spiriti Stellari;4;84;s10
+Panther Lily|Pantherlily;7;46 9:50 11:54
+Frosch;9;2
+Lector;9;2
+Mest Gryder|Mest;8;36
+Jet;0;12 9:16
+Droy;0;10 9:14
+Warren Rocko|Warren;0;8
+Max Alors|Max;0;12
+Nab Lasaro|Nab;0;6
+Reedus Jonah|Reedus;0;10
+Laki Olietta|Laki;0;14
+Kinana;7;3
+Porlyusica;3;20;s99
+Bora;0;8
+Sol;3;18
+Ur;2;66
+Deliora;2;60
+Simon;4;30
+Wally Buchanan|Wally;4;24
+Millianna;4;24 9:34
+Vidaldus Taka|Vidaldus;4;26
+Ikaruga;4;40
+Fukuro;4;32
+Ichiya Vandalay Kotobuki|Ichiya;6;40 9:46
+Hibiki Lates|Hibiki;6;30
+Ren Akatsuki|Ren;6;30
+Eve Tearm|Eve;6;28
+Jenny Realight|Jenny;9;30
+Sherry Blendy|Sherry;2;26 9:36
+Toby Horhorta|Toby;2;22 9:28
+Yuka Suzuki|Yuka;2;22 9:28
+Sherria Blendy|Chelia;9;46 11:54
+Yukino Agria|Yukino;9;44
+Rufus Lore|Rufus;9;50
+Orga Nanagear|Orga;9;52
+Jiemma Orland|Jiemma;9;50
+Bacchus Groh|Bacchus;9;36
+Flare Corona|Flare;9;30
+Ivan Dreyar|Ivan;9;64
+Arcadios;9;40
+Rogue Cheney (Future)|Rogue del futuro;9;60
+Atlas Flame;9;82;s9
+Motherglare;9;68;s9
+Erza Knightwalker;7;42
+Lucy Ashley;7;12
+Faust;7;56
+Sugarboy;7;34
+Hughes;7;36
+Byro;7;28
+Rustyrose;8;50
+Kain Hikaru|Kain;8;44
+Yomazu;8;46
+Franmalth;10;50
+Torafuzar;10;58
+Seilah;10;64
+Ezel;10;56
+Keyes;10;56
+Tempester;10;54
+Ajeel Raml|Ajeel;11;76
+Wall Eehto|Wall;11;72
+Jacob Lessio|Jacob;11;70
+Bloodman;11;74
+Neinhart;11;66
+Warrod Sequen|Warrod;11;78`},
 52299:{w:'solo-leveling',arcs:['Dungeon doppio','Ricomincio (missioni)','Cambio di classe','Gate rosso','Castello dei demoni','Isola di Jeju','Finale'],raw:`Sung Jinwoo|Jinwoo;0;4 1:20 2:44 3:56 4:64 5:84 6:99
 Yoo Jinho|Jinho;2;10
 Cha Hae-In|Cha Hae-In;2;66
@@ -2321,10 +2693,10 @@ Woo Jinchul|Woo Jinchul;2;48
 Kang Taeshik|Kang Taeshik;2;34
 Hwang Dongsuk|Hwang Dongsuk;2;30
 Lee Joohee|Lee Joohee;0;10
-Song Chiyul|Song Chiyul;0;8
+Song Chi-Yul|Song Chiyul;0;8
 Kim Chul|Kim Chul;3;30
 Ma Dongwook|Ma Dongwook;5;66
-Min Byung-Gu|Min Byung-Gu;5;60
+Min Byung-Gyu|Min Byung-Gu;5;60
 Igris;2;46 5:60 6:76
 Beru;5;84 6:88
 Iron;3;40
@@ -2341,12 +2713,23 @@ Yoo Soohyun|Yoo Soohyun;4;20
 Park Heejin|Park Heejin;0;12
 Kim Sangshik|Kim Sangshik;0;8
 Sung Jinah|Jinah;0;0
-Lim Taegyu|Lim Taegyu;5;46
+Lim Tae-Gyu|Lim Taegyu;5;46
 Ant King|Re delle formiche;5;84
 Cerberus;1;30
 Kargalgan;4;42
 Vulcan;4;56
-Querehsha;6;90`},
+Querehsha;6;90
+Sung Il-Hwan|Il-Hwan;6;90
+Yuri Orloff;6;76
+Lennart Niermann;6;80
+Siddharth Bachchan;6;80
+Adam White;5;10
+Ant Queen|Regina formica;5;50
+Rakan;6;90
+Sillad;6;88
+Tarnak;6;88
+Legia;6;90
+Yogumunt;6;90`},
 37521:{w:'vinlandsaga',arcs:['Prologo (Guerra)','Inghilterra (Canuto)','Fattoria (Schiavo)','Viaggio verso est','Vinland'],raw:`Thorfinn;0;42 2:40 4:56
 Askeladd;0;66
 Thorkell;0;80
@@ -2374,7 +2757,13 @@ Ylva;0;8
 Helga;0;0
 Gudrid;3;4
 Atli;3;10
-Fox;2;16`},
+Fox;2;16
+Halfdan;3;40
+Bug-Eyes;3;30
+Sigvaldi;3;52
+Vagn;3;50
+Baldr;3;40
+Ivar;4;30`},
 52991:{w:'frieren',arcs:['L\'inizio del viaggio','Aura la Ghigliottina','Esame di mago di prima classe','Verso nord (dopo l\'esame)'],raw:`Frieren;0;86
 Fern;0;48 1:56 2:58
 Stark;0;46 1:52 3:56
@@ -2408,7 +2797,11 @@ Scharf;2;36
 Kraft;0;50;s99
 Macht;3;80;s99
 Solitär|Solitar;3;76;s99
-Revolte;3;70`}};
+Revolte;3;70
+Demon King|Re dei Demoni;0;98;s99
+Hero of the South|Eroe del Sud;2;94;s2
+Graf Granat;1;4
+Glück;3;24`}};
 for(const [id,d] of Object.entries(DB)){
   d.id=Number(id);
   d.chars=d.raw.trim().split('\n').map((l,i)=>{
@@ -2716,11 +3109,14 @@ async function vsbOne(c,anime){
   const pg=pgs.find(p=>{const t=' '+normT(p.title.replace(/\(.*$/,''))+' ';return words.every(w=>t.includes(' '+w+' '))&&!VSB_BAD.test(p.title)});
   vsbCache[key]=pg?vsbParse(pg.revisions?.[0]?.slots?.main?.['*']||pg.revisions?.[0]?.['*']):-1;
 }
-async function vsbLoad(list,anime,onStep){
+// max = millisecondi massimi di attesa: con liste lunghe la partita parte lo stesso, gli altri si finiscono in sottofondo
+// (restano salvati per le partite dopo; in questa chi non è ancora pronto resta «senza dati»). I primi della lista sono i più importanti.
+async function vsbLoad(list,anime,onStep,max){
   const todo=list.filter(c=>!((c.n+'|'+anime) in vsbCache));if(!todo.length)return;
-  let k=0,n=0;
-  await Promise.all(Array.from({length:3},async()=>{while(k<todo.length){const c=todo[k++];await vsbOne(c,anime);await new Promise(r=>setTimeout(r,150));onStep&&onStep(`Calcolo la potenza di ${anime}… ${++n}/${todo.length}`)}}));
-  try{localStorage.setItem(vsbKey,JSON.stringify(vsbCache))}catch{}
+  let k=0,n=0,late=false;const save=()=>{try{localStorage.setItem(vsbKey,JSON.stringify(vsbCache))}catch{}};
+  const all=Promise.all(Array.from({length:3},async()=>{while(k<todo.length){const c=todo[k++];await vsbOne(c,anime);await new Promise(r=>setTimeout(r,150));++n;if(!late)onStep&&onStep(`Calcolo la potenza di ${anime}… ${n}/${todo.length}`)}})).then(save);
+  if(!max)return all;
+  await Promise.race([all,new Promise(r=>setTimeout(r,max))]);late=true;save();
 }
 
 /* ---------- regole (solo host) ---------- */
@@ -2827,7 +3223,7 @@ function bountyHTML(){
   if(!st.cfg.bounty||st.cur.gift)return '';
   const b=Object.entries(st.cur.bty||{}),p=P(myPid()),tot=btyOf();
   const mx=btyMax(p),lead=p&&st.cur.leader===p.id;
-  return `<div class="bty"><div class="btyH"><b>🎁 Incentivo${tot?`: <span class="money">${tot}</span>`:''}</b><small>${tot?b.map(([id,v])=>`${esc(P(id)?.name||'?')} ${v}`).join(' · ')+' · va a chi lo vince (non a chi l\'ha messa)':'paga perché lo prenda un altro: i crediti vanno a chi lo vince insieme al personaggio'}</small></div>
+  return `<div class="bty"><div class="btyH"><b>🎁 Incentivo${tot?`: <span class="money">${tot}</span>`:''}</b><small>${tot?b.map(([id,v])=>`${esc(P(id)?.name||'?')} ${v}`).join(' · ')+' · va a chi lo vince (non a chi l\'ha messo)':'paga perché lo prenda un altro: i crediti vanno a chi lo vince insieme al personaggio'}</small></div>
     ${p?(lead?'<small class="muted">Sei in testa: l’incentivo serve a farlo prendere a un altro</small>':`<div class="row">${[1,5,10].map(x=>`<button type="button" class="ghost btyB" data-v="${x}"${x>mx?' disabled':''}>+${x}</button>`).join('')}</div>`):''}</div>`;
 }
 function canSkip(p){
@@ -2878,7 +3274,7 @@ async function startGame0(){
     let list=got[a.id];
     if(a.id<0&&!isPk(a.id)&&(!isWd(a.id)||list.some(c=>c.gm))){ // anime e videogiochi // solo anime: per film e serie la wiki ha quasi sempre la versione a fumetti, con potenze sbagliate
       // anime, film e serie cercati: la potenza si calcola da sola dalla VS Battles Wiki, sulla stessa scala degli altri
-      await vsbLoad(list,a.n,step);
+      await vsbLoad(list,a.n,step,vsOn?0:30000); // con i limiti di potenza accesi serve aspettare tutti
       const tv=c=>{const v=vsbCache[c.n+'|'+a.n];return v>=0?v:-1};
       if(vsOn)list=list.filter(c=>{const v=tv(c);return v>=0&&(vs.min<0||v>=vs.min)&&(vs.max<0||v<=vs.max)});
       list=list.map(c=>{const v=tv(c);return v>=0?{...c,lv:VSB[v],vi:v}:c});
@@ -3623,7 +4019,7 @@ function renderLobby(){
   </div>
   ${host?presetBar():''}</div><div class="lobR">
   ${sec('anime','Cosa mettere in partita',nA+(nA===1?' scelto':' scelti'),`${(()=>{const vis=all.filter(a=>host||c.anime.includes(a.id)),bigL=vis.filter(a=>c.anime.includes(a.id)),pplOn=bigL.some(a=>kindOf(a)==='ppl'),smallL=vis.filter(a=>!bigL.includes(a)&&!(a.ready&&kindOf(a)==='ppl'&&pplOn));
-      const isA=a=>!DB[a.id]&&!isPk(a.id),tileH=a=>{const u=animeCover(a.id),au=isA(a);return `<button type="button" class="tile an${au?' auto':''}" data-id="${a.id}" aria-pressed="${c.anime.includes(a.id)}"${dis} style="--tc:${ACOL[hashS(a.n)%ACOL.length]}">${host?`<span class="tX" role="button" tabindex="0" data-id="${a.id}" aria-label="Togli ${esc(a.n)} dai preferiti">✕</span>`:''}${u?`<span class="tImg${/logo|wordmark|\.svg/i.test(u)?' tLogo':''}" style="background-image:url('${esc(u)}')"></span>`:pplIcon(a)?`<span class="tIni tEmo">${pplIcon(a)}</span>`:`<span class="tIni">${esc(a.n.charAt(0))}</span>`}<b>${au?'<span class="autoB">AUTO</span>':''}${esc(a.n)}</b></button>`};
+      const isA=a=>!DB[a.id]&&!isPk(a.id)&&!READY.some(r=>r.id===a.id),tileH=a=>{const u=animeCover(a.id),au=isA(a);return `<button type="button" class="tile an${au?' auto':''}" data-id="${a.id}" aria-pressed="${c.anime.includes(a.id)}"${dis} style="--tc:${ACOL[hashS(a.n)%ACOL.length]}">${host?`<span class="tX" role="button" tabindex="0" data-id="${a.id}" aria-label="Togli ${esc(a.n)} dai preferiti">✕</span>`:''}${u?`<span class="tImg${/logo|wordmark|\.svg/i.test(u)?' tLogo':''}" style="background-image:url('${esc(u)}')"></span>`:pplIcon(a)?`<span class="tIni tEmo">${pplIcon(a)}</span>`:`<span class="tIni">${esc(a.n.charAt(0))}</span>`}<b>${au?'<span class="autoB">AUTO</span>':''}${esc(a.n)}</b></button>`};
       const miniH=a=>{const u=animeCover(a.id);return `<button type="button" class="chip an miniA${isA(a)?' auto':''}" data-id="${a.id}" aria-pressed="false"${dis}>${u?`<span class="mImg" style="background-image:url('${esc(u)}')"></span>`:`<span class="mImg${pplIcon(a)?' mEmo':''}">${pplIcon(a)||esc(a.n.charAt(0))}</span>`}${esc(a.n)}</button>`};
       const groups=KINDS.map(([k,l])=>[l,smallL.filter(a=>grpOf(a)===k)]).filter(g=>g[1].length);
       return `${bigL.length?`<div class="tiles">${bigL.map(tileH).join('')}</div>`:''}${optsHTML(c,dis)}
@@ -4120,7 +4516,19 @@ const BIO={21:{
 "Stussy":"Agente del CP0, i servizi segreti del Governo: elegante e letale.",
 "York":"Uno dei sei «satelliti» di Vegapunk: rappresenta i suoi desideri, mangia e dorme per tutti.",
 "Shaka":"Uno dei sei «satelliti» di Vegapunk: rappresenta la sua logica e porta sempre un casco.",
-"Pythagoras":"Uno dei sei «satelliti» di Vegapunk: un robot che rappresenta il suo sapere."
+"Pythagoras":"Uno dei sei «satelliti» di Vegapunk: un robot che rappresenta il suo sapere.",
+"Bepo":"Orso polare che parla: navigatore e combattente di arti marziali della ciurma di Law. Si scusa di continuo.",
+"Penguin":"Membro della ciurma di Law: porta un cappello con scritto «PENGUIN».",
+"Shachi":"Membro della ciurma di Law, con berretto e occhiali scuri.",
+"Caribou":"Pirata «Wet-Haired»: fa sprofondare chiunque nel suo corpo di palude.",
+"Coribou":"Pirata fratello di Caribou, ombroso e silenzioso.",
+"Topman Warcury":"Uno dei Cinque Astri di Saggezza, i capi del governo mondiale.",
+"Ethanbaron V. Nusjuro":"Uno dei Cinque Astri di Saggezza, i capi del governo mondiale. Spadaccino.",
+"Shepherd Ju Peter":"Uno dei Cinque Astri di Saggezza, i capi del governo mondiale.",
+"Marcus Mars":"Uno dei Cinque Astri di Saggezza, i capi del governo mondiale.",
+"Vegapunk/Atlas":"Uno dei sei satelliti di Vegapunk: la «violenza», forte e un po' svogliata.",
+"Vegapunk/Lilith":"Uno dei sei satelliti di Vegapunk: il «male», pratica e spregiudicata.",
+"Vegapunk/Edison":"Uno dei sei satelliti di Vegapunk: il «pensiero», pieno di idee."
 },
 269:{
 "Ichigo Kurosaki":[[0,"Liceale dai capelli arancioni che vede i fantasmi: è diventato Shinigami sostituto con i poteri di Rukia."],[2,"Ha raggiunto il Bankai per salvare Rukia dall'esecuzione."],[3,"Dentro di sé ha un Hollow che cerca di prendere il controllo: impara a usarne la maschera."],[5,"Ha sconfitto Aizen al prezzo di tutti i suoi poteri."],[6,"Ex Shinigami sostituto: ha perso i poteri battendo Aizen e ora li ha riavuti.",1],[7,"Scopre di avere in sé sangue Shinigami, Hollow e Quincy."]],
@@ -4165,7 +4573,7 @@ const BIO={21:{
 "Grimmjow Jaegerjaquez":"Espada numero 6 dai capelli azzurri: violento, vuole solo battere Ichigo.",
 "Yammy Llargo":"Espada gigantesco e rozzo, il primo Arrancar arrivato a Karakura insieme a Ulquiorra.",
 "Coyote Starrk":"Espada numero 1: svogliato e sempre assonnato, combatte con le pistole insieme alla piccola Lilynette.",
-"Barragan Louisenbairn":"Espada numero 2, vecchio ex re di Hueco Mundo: il suo potere fa invecchiare e marcire tutto.",
+"Baraggan Louisenbairn":"Espada numero 2, vecchio ex re di Hueco Mundo: il suo potere fa invecchiare e marcire tutto.",
 "Tier Harribel":"Espada numero 3: l'unica donna tra gli Espada, calma, domina l'acqua.",
 "Nnoitra Gilga":"Espada numero 5, altissimo e magrissimo con un'enorme falce: disprezza le donne e ama la battaglia.",
 "Szayelaporro Granz":"Espada numero 8, scienziato sadico dai capelli rosa.",
@@ -4198,7 +4606,48 @@ const BIO={21:{
 "Äs Nödt":"Sternritter «F» mascherato: le sue spine infondono una paura paralizzante.",
 "Bazz-B":"Sternritter «H» con la cresta: spara fiamme dalle dita.",
 "Kirio Hikifune":"Membro della Divisione Zero, cuoca dal cibo che potenzia l'energia spirituale.",
-"Senjumaru Shutara":"Membro della Divisione Zero, tessitrice con braccia artificiali sulla schiena."
+"Senjumaru Shutara":"Membro della Divisione Zero, tessitrice con braccia artificiali sulla schiena.",
+"Karin Kurosaki":"Sorella di Ichigo, gemella di Yuzu: dura e sportiva, gioca a calcio e vede gli spiriti.",
+"Yuzu Kurosaki":"Sorella di Ichigo, gemella di Karin: dolce, si occupa della casa e cucina per tutti.",
+"Ururu Tsumugiya":"Bambina timida che lavora nel negozio di Urahara: quando combatte diventa fortissima.",
+"Jinta Hanakari":"Bambino scontroso che lavora nel negozio di Urahara, sempre armato di mazza.",
+"Shrieker":"Hollow vigliacco che si serve dello spirito di un bambino per attirare le vittime.",
+"Marechiyo Ōmaeda":"Vicecapitano della Seconda Divisione: grosso, ricco e vanitoso.",
+"Isane Kotetsu":"Vicecapitano della Quarta Divisione, la squadra medica: altissima e timida.",
+"Nanao Ise":"Vicecapitano dell'Ottava Divisione: severa, con gli occhiali, deve tenere a bada il capitano Shunsui.",
+"Yachiru Kusajishi":"Vicecapitano dell'Undicesima Divisione: una bambina sempre sulle spalle di Kenpachi. Sbaglia sempre strada.",
+"Luppi Antenor":"Arrancar dal sorriso crudele, Espada per breve tempo: ha otto tentacoli.",
+"Edrad Liones":"Arrancar dei seguaci di Grimmjow: grosso, dal pugno di fuoco.",
+"Dordoni Alessandro Del Socaccio":"Arrancar che ha perso il rango di Espada: elegante, crea tornado coi piedi.",
+"Cirucci Sanderwicci":"Arrancar che ha perso il rango di Espada: usa un disco tagliente e ali piumate.",
+"Pesche Guatiche":"Arrancar buffo dal teschio a forma di insetto, fratello adottivo di Nel.",
+"Loly Aivirrne":"Arrancar al servizio di Aizen, gelosissima di Orihime.",
+"Charlotte Chuhlhourne":"Arrancar seguace di Barragan: si fa chiamare «la bellezza» e combatte da ballerino.",
+"Findorr Calius":"Arrancar seguace di Barragan: si toglie pezzi di maschera per diventare più forte.",
+"Emilou Apacci":"Arrancar seguace di Harribel: litiga sempre con le altre due.",
+"Franceska Mila Rose":"Arrancar seguace di Harribel, forte e muscolosa.",
+"Cyan Sung-Sun":"Arrancar seguace di Harribel, elegante e velenosa come un serpente.",
+"Riruka Dokugamine":"Fullbringer di Xcution: chiude chi «le piace» dentro oggetti a forma di cuore.",
+"Yukio Hans Vorarlberna":"Fullbringer di Xcution: ragazzino ricco che rinchiude le persone nei videogiochi.",
+"Giriko Kutsuzawa":"Fullbringer di Xcution: il suo orologio fa rispettare ogni promessa.",
+"Jackie Tristan":"Fullbringer di Xcution: diventa più forte quanto più è sporca.",
+"Moe Shishigawara":"Fullbringer di Xcution, ragazzo spaccone e un po' stupido.",
+"Quilge Opie":"Quincy Sternritter «J»: invade Hueco Mundo con il Wandenreich.",
+"Robert Accutrone":"Quincy Sternritter «F», anziano pistolero elegante.",
+"Cang Du":"Quincy Sternritter «I», dalla pelle d'acciaio.",
+"NaNaNa Najahkoop":"Quincy Sternritter «U»: paralizza con lo sguardo.",
+"BG9":"Quincy Sternritter «K»: un mezzo robot pieno di armi.",
+"Driscoll Berci":"Quincy Sternritter «O»: più nemici uccide più diventa forte.",
+"Mask De Masculine":"Quincy Sternritter «S», vestito da supereroe: più lo acclamano più si fa forte.",
+"Liltotto Lamperd":"Quincy Sternritter «G», piccola e golosa: mangia qualsiasi cosa.",
+"Giselle Gewelle":"Quincy Sternritter «Z»: trasforma chi tocca il suo sangue in uno zombi.",
+"Candice Catnipp":"Quincy Sternritter «T»: comanda il fulmine.",
+"Meninas McAllon":"Quincy Sternritter «P», dalla forza incredibile.",
+"Gremmy Thoumeaux":"Quincy Sternritter «V»: tutto ciò che immagina diventa reale.",
+"PePe Waccabrada":"Quincy Sternritter «L», vecchio e grasso: rende le persone innamorate di lui.",
+"Royd Lloyd":"Quincy Sternritter «Y»: copia l'aspetto e i ricordi degli altri. Ha un gemello.",
+"Ōetsu Nimaiya":"Membro della Guardia Reale: creatore delle zanpakutō, parla come un rapper.",
+"Tenjirō Kirinji":"Membro della Guardia Reale: guaritore che usa sorgenti termali."
 },
 813:{
 "Goku":[[0,"Guerriero dal cuore puro cresciuto sulla Terra: scopre di essere un Saiyan. Onda Kamehameha e Kaioken."],[2,"È diventato il leggendario Super Saiyan contro Freezer."],[4,"Ha addestrato Gohan nella Stanza dello Spirito e del Tempo per affrontare Cell."],[5,"Può arrivare al Super Saiyan 3."]],
@@ -4260,7 +4709,10 @@ const BIO={21:{
 "Ox-King":"Re Gyumao, gigantesco e bonario padre di Chi-Chi.",
 "Oolong":"Maialino mutaforma, pauroso e maniaco.",
 "Puar":"Gattino volante mutaforma, inseparabile da Yamcha.",
-"Launch":"Ragazza che cambia personalità a ogni starnuto: dolce coi capelli blu, criminale coi capelli biondi."
+"Launch":"Ragazza che cambia personalità a ogni starnuto: dolce coi capelli blu, criminale coi capelli biondi.",
+"Pui Pui":"Guerriero alieno controllato dal mago Babidi: il primo a combattere nella sua astronave.",
+"Yakon":"Mostro controllato da Babidi: vive al buio e divora la luce.",
+"King Vegeta":"Il re dei Saiyan, padre di Vegeta. Si vede solo nei ricordi del passato."
 },
 1735:{
 "Naruto Uzumaki":[[0,"Ninja biondo e testardo di Konoha con la Volpe a Nove Code sigillata dentro: vuole diventare Hokage e riportare a casa Sasuke."],[2,"Ha creato il Rasenshuriken."],[5,"Ha imparato l'Arte Eremitica ed è l'eroe che ha salvato Konoha da Pain."],[7,"Ha preso il controllo del chakra della Volpe."],[9,"Combatte in sintonia con Kurama."]],
@@ -4336,7 +4788,48 @@ const BIO={21:{
 "Utakata":"Forza portante del Sei Code: combatte con bolle di sapone. Riportato in vita per la guerra.",
 "Yagura Karatachi":"Quarto Mizukage dall'aspetto di bambino, forza portante del Tre Code: riportato in vita per la guerra.",
 "Kurotsuchi":"Nipote dello Tsuchikage e sua guardia del corpo: usa la calce.",
-"Chōjūrō":"Timido spadaccino della Nebbia, guardia del corpo della Mizukage."
+"Chōjūrō":"Timido spadaccino della Nebbia, guardia del corpo della Mizukage.",
+"Kurama":[[0, "La Volpe a Nove Code, la più potente delle bestie codate: è sigillata dentro Naruto da quando è nato."], [7, "La Volpe a Nove Code dentro Naruto: dopo anni di odio inizia a fidarsi di lui."]],
+"Gyūki":"Il bue-polpo a Otto Code, la bestia codata sigillata in Killer B: i due vanno d'accordo e combattono insieme.",
+"Shukaku":"Il tanuki a Una Coda, la bestia codata che era sigillata in Gaara.",
+"Son Gokū":"La scimmia a Quattro Code, la bestia codata del Jinchūriki Rōshi: sputa lava.",
+"Isobu":"La tartaruga a Tre Code: una bestia codata libera, senza Jinchūriki, che vive in un lago.",
+"Matatabi":"Il gatto di fuoco a Due Code, la bestia codata della Jinchūriki Yugito.",
+"Kokuō":"Il cavallo-delfino a Cinque Code, la bestia codata del Jinchūriki Han.",
+"Chōmei":"Lo scarabeo a Sette Code, la bestia codata della Jinchūriki Fū: vola.",
+"Ten-Tails":"La creatura a Dieci Code, l'origine di tutte le bestie codate: gigantesca, può distruggere un paese con un colpo.",
+"Hagoromo Ōtsutsuki":"Il Saggio delle Sei Vie, fondatore del ninjutsu, vissuto mille anni fa.",
+"Indra Ōtsutsuki":"Figlio maggiore del Saggio delle Sei Vie, genio dagli occhi rossi: antenato degli Uchiha.",
+"Asura Ōtsutsuki":"Figlio minore del Saggio delle Sei Vie: senza talento ma ostinato, antenato dei Senju e degli Uzumaki.",
+"Hamura Ōtsutsuki":"Fratello del Saggio delle Sei Vie, dagli occhi bianchi.",
+"Hiashi Hyūga":"Capo del clan Hyūga, severo padre di Hinata e Hanabi.",
+"Hanabi Hyūga":"Sorella minore di Hinata: piccola ma molto dotata con il Byakugan.",
+"Shikaku Nara":"Padre di Shikamaru: pigro ma geniale stratega di Konoha.",
+"Inoichi Yamanaka":"Padre di Ino: entra nella mente delle persone e ne legge i ricordi.",
+"Chōza Akimichi":"Padre di Chōji, enorme e buono: diventa gigante con le tecniche del clan.",
+"Ibiki Morino":"Capo degli interrogatori di Konoha, pieno di cicatrici.",
+"Kotetsu Hagane":"Chūnin di Konoha sempre in coppia con Izumo: combatte con una grande mazza.",
+"Izumo Kamizuki":"Chūnin di Konoha sempre in coppia con Kotetsu.",
+"Akamaru":"Il cane ninja di Kiba: grande e bianco, combatte con lui.",
+"Katsuyu":"La lumaca gigante evocata da Tsunade: si divide in mille pezzetti e cura i feriti.",
+"Manda":"Il serpente gigante e arrogante evocato da Orochimaru.",
+"Hanzō":"Hanzō della Salamandra, leggendario capo del Villaggio della Pioggia: il suo corpo è pieno di veleno.",
+"Yahiko":"Il ragazzo dai capelli arancioni che fondò l'Akatsuki con Nagato e Konan per portare la pace.",
+"Fugaku Uchiha":"Il capo del clan Uchiha, padre di Itachi e Sasuke.",
+"Shisui Uchiha":"Leggendario Uchiha, migliore amico di Itachi: famoso per la sua velocità.",
+"Ao":"Guardia del corpo della Mizukage: ha un Byakugan rubato.",
+"Akatsuchi":"Grossa e allegra guardia del corpo del Tsuchikage.",
+"C":"Ninja sensore del Villaggio della Nuvola, guardia del corpo del Raikage.",
+"Omoi":"Spadaccino del Villaggio della Nuvola che si preoccupa di tutto.",
+"Karui":"Spadaccina del Villaggio della Nuvola, dal carattere focoso.",
+"Samui":"Spadaccina del Villaggio della Nuvola, fredda e calma: guida la squadra di Omoi e Karui.",
+"A (Third Raikage)":"Il Terzo Raikage, richiamato in vita: il suo corpo è il più resistente del mondo.",
+"Mū":"Il Secondo Tsuchikage, richiamato in vita: maestro dell'invisibilità e della tecnica Polvere.",
+"Gengetsu Hōzuki":"Il Secondo Mizukage, richiamato in vita: maestro delle illusioni, sempre sorridente.",
+"Rasa":"Il Quarto Kazekage, padre di Gaara, richiamato in vita: comanda la sabbia d'oro.",
+"Kinkaku":"Fratello di Ginkaku, richiamato in vita: ha mangiato la carne della Volpe a Nove Code.",
+"Ginkaku":"Fratello di Kinkaku, richiamato in vita: maneggia gli strumenti leggendari del Saggio delle Sei Vie.",
+"Rin Nohara":"La compagna di squadra di Kakashi e Obito da ragazzi, ninja medico."
 },
 5114:{
 "Edward Elric":[[0,"L'«Alchimista d'Acciaio»: giovanissimo alchimista di Stato con braccio e gamba meccanici, cerca la Pietra Filosofale. Guai a chiamarlo basso."],[1,"Ha scoperto che la Pietra Filosofale si fa con vite umane."]],
@@ -4381,7 +4874,16 @@ const BIO={21:{
 "Jerso":"Soldato chimera che si trasforma in rospo e sputa muco.",
 "Tim Marcoh":"Medico ed ex alchimista di Stato che ha studiato la Pietra Filosofale.",
 "Basque Grand":"L'«Alchimista del Sangue di Ferro», generale di brigata.",
-"Greed (Ling)":"Greed rinato nel corpo del principe Ling: due volontà nello stesso corpo."
+"Greed (Ling)":"Greed rinato nel corpo del principe Ling: due volontà nello stesso corpo.",
+"Maria Ross":"Sottotenente dell'esercito: fa da guardia del corpo ai fratelli Elric.",
+"Denny Brosh":"Sergente dell'esercito, compagno di Maria Ross.",
+"Slicer Brothers":"Due assassini in una sola armatura: una mente nella testa, l'altra nel corpo.",
+"Sig Curtis":"Il marito di Izumi, macellaio gigantesco e di poche parole.",
+"Martel":"Chimera serpente dei seguaci di Greed: si infila nelle armature.",
+"Dolcetto":"Chimera cane dei seguaci di Greed: spadaccino dal fiuto finissimo.",
+"Roa":"Chimera toro dei seguaci di Greed: forte come un bue.",
+"Grumman":"Generale anziano e furbo che comanda il quartier generale dell'Est.",
+"Scar's brother":"Il fratello maggiore di Scar, alchimista e studioso."
 },
 6702:{
 "Natsu Dragneel":[[0,"Il «Salamander» di Fairy Tail: Dragon Slayer del fuoco, mangia le fiamme e soffre il mal di trasporti. Cerca il drago Igneel che lo ha cresciuto."],[10,"Dopo Tartaros è partito per un anno di allenamento."],[11,"Scopre di essere legato a Zeref."]],
@@ -4447,7 +4949,85 @@ const BIO={21:{
 "Evergreen":"Membro della Tribù del Dio del Tuono: pietrifica con lo sguardo, vuole essere la «regina delle fate».",
 "Romeo Conbolt":"Bambino di Fairy Tail, figlio di Macao: adora Natsu.",
 "Macao Conbolt":"Veterano di Fairy Tail che usa fiamme viola, padre di Romeo.",
-"Wakaba Mine":"Veterano di Fairy Tail con la pipa: magia del fumo."
+"Wakaba Mine":"Veterano di Fairy Tail con la pipa: magia del fumo.",
+"Loke":[[0, "Mago di Fairy Tail donnaiolo, sempre con gli occhiali scuri: ha una strana paura dei maghi degli spiriti stellari."], [4, "In realtà è Leo, il Leone, il capo degli spiriti dello zodiaco: ora combatte al fianco di Lucy.", 1]],
+"Aquarius":"Spirito stellare dell'Acquario, la chiave più potente di Lucy: evoca onde enormi e travolge anche chi la evoca. Ha un pessimo carattere.",
+"Taurus":"Spirito stellare del Toro di Lucy: un toro fortissimo con un'ascia gigante, che non smette di fare complimenti alle ragazze.",
+"Cancer":"Spirito stellare del Cancro di Lucy: parrucchiere con le forbici, chiude ogni frase con «-ebi».",
+"Virgo":[[0, "Cameriera del duca Everlue, enorme e fortissima."], [1, "Spirito stellare della Vergine: ora serve Lucy, scava tunnel e chiede sempre se deve essere punita.", 1]],
+"Aries":"Spirito stellare dell'Ariete: timida, crea lana soffice che addormenta e blocca i colpi. Si scusa di continuo.",
+"Sagittarius":"Spirito stellare del Sagittario: arciere infallibile vestito da cavallo, risponde sempre «moshi moshi».",
+"Scorpio":"Spirito stellare dello Scorpione: spara tempeste di sabbia dalla coda. Fidanzato di Aquarius.",
+"Gemini":"Spirito stellare dei Gemelli, Gemi e Mini: copiano l'aspetto e le magie di chi toccano.",
+"Capricorn":"Spirito stellare del Capricorno, capra elegante in giacca: maestro di arti marziali.",
+"Libra":"Spirito stellare della Bilancia: cambia il peso e la gravità di ciò che vuole.",
+"Pisces":"Spirito stellare dei Pesci: madre e figlio, due grandi pesci che attaccano insieme.",
+"Plue":"Spirito stellare del Cane Minore di Lucy: piccolo, tremante e dolcissimo. Non combatte.",
+"Celestial Spirit King":"Il re degli spiriti stellari: gigantesco, con baffi enormi e armatura. Considera gli spiriti suoi «vecchi amici».",
+"Panther Lily":"Exceed guerriero, ex capitano dell'esercito di Edolas: piccolo come un gatto, diventa un colosso con la spada.",
+"Frosch":"Exceed di Rogue vestito da rana: risponde sempre «Fro pensa di sì».",
+"Lector":"Exceed di Sting, spaccone e fedelissimo al suo compagno.",
+"Mest Gryder":"Mago di Fairy Tail allievo di Mystogan: con la sua magia cambia i ricordi delle persone.",
+"Jet":"Mago di Fairy Tail della squadra Shadow Gear: velocissimo. Innamorato di Levy.",
+"Droy":"Mago di Fairy Tail della squadra Shadow Gear: fa crescere le piante. Innamorato di Levy.",
+"Warren Rocko":"Mago di Fairy Tail con la telepatia: collega le menti dei compagni.",
+"Max Alors":"Mago di Fairy Tail che controlla la sabbia; gestisce anche il negozio di souvenir della gilda.",
+"Nab Lasaro":"Mago di Fairy Tail che passa le giornate davanti alla bacheca delle missioni senza sceglierne mai una.",
+"Reedus Jonah":"Pittore di Fairy Tail: ciò che dipinge prende vita.",
+"Laki Olietta":"Maga di Fairy Tail che crea legno; quando parla aggiunge parole strane alle frasi.",
+"Kinana":"Cameriera di Fairy Tail, dolce e un po' smemorata.",
+"Porlyusica":"Guaritrice burbera che vive nel bosco e odia gli esseri umani; è l'unica a curare il maestro Makarov.",
+"Bora":"Mago che si fa passare per il «Salamander» di Fairy Tail per rapire ragazze.",
+"Sol":"Uno dei quattro Elementi di Phantom Lord: mago della terra, parla francese e salta di gioia.",
+"Ur":"La maestra di Gray e Lyon: grandissima maga del ghiaccio che sigillò il demone Deliora.",
+"Deliora":"Demone dei libri di Zeref, gigantesco: anni fa distrusse il villaggio di Gray. È sigillato nel ghiaccio.",
+"Simon":"Amico d'infanzia di Erza alla Torre del Paradiso: crea oscurità.",
+"Wally Buchanan":"Amico d'infanzia di Erza alla Torre del Paradiso: corpo fatto di blocchi, parla come un gangster.",
+"Millianna":"Amica d'infanzia di Erza alla Torre del Paradiso: adora i gatti e lega gli avversari con tubi magici.",
+"Vidaldus Taka":"Membro della Trinity Raven: rocker che trasforma le donne in sue schiave.",
+"Ikaruga":"Membro della Trinity Raven: spadaccina dai colpi invisibili.",
+"Fukuro":"Membro della Trinity Raven: uomo-gufo che «inghiotte» gli avversari e vola come un razzo.",
+"Ichiya Vandalay Kotobuki":"Capo della Blue Pegasus: ometto che usa profumi magici. Parla di continuo del suo «profumo».",
+"Hibiki Lates":"Mago della Blue Pegasus (Trimens): con la sua magia raccoglie informazioni e le trasmette nella mente degli altri.",
+"Ren Akatsuki":"Mago della Blue Pegasus (Trimens) che controlla l'aria. Fa il duro con le ragazze.",
+"Eve Tearm":"Il più giovane dei Trimens della Blue Pegasus: magia della neve.",
+"Jenny Realight":"Maga della Blue Pegasus e modella famosa: trasformazioni.",
+"Sherry Blendy":"Allieva di Lyon: controlla bambole, alberi e rocce. Parla sempre d'amore.",
+"Toby Horhorta":"Allievo di Lyon: uomo-cane con artigli paralizzanti. Molto distratto.",
+"Yuka Suzuki":"Allievo di Lyon dalle sopracciglia folte: crea onde che annullano la magia.",
+"Sherria Blendy":"Cugina di Sherry, giovanissima maga della Lamia Scale: God Slayer del cielo.",
+"Yukino Agria":"Maga degli spiriti stellari della Sabertooth: ha le chiavi della Bilancia e dei Pesci.",
+"Rufus Lore":"Mago della Sabertooth: «ricorda» le magie e le usa.",
+"Orga Nanagear":"Mago della Sabertooth: God Slayer del fulmine nero. Adora cantare.",
+"Jiemma Orland":"Maestro della Sabertooth, spietato con chi perde. Padre di Minerva.",
+"Bacchus Groh":"Mago della Quatro Cerberus: più beve, più colpisce forte. Rivale di Erza.",
+"Flare Corona":"Maga della Raven Tail: controlla i suoi capelli rossi. Chiama Lucy «la bionda».",
+"Ivan Dreyar":"Maestro della gilda oscura Raven Tail: figlio di Makarov e padre di Laxus.",
+"Arcadios":"Capitano dei cavalieri del regno di Fiore: usa la magia del sole.",
+"Rogue Cheney (Future)":"Uno strano uomo incappucciato che dice di venire dal futuro.",
+"Atlas Flame":"Drago di fuoco gigantesco, coperto di fiamme.",
+"Motherglare":"Drago gigantesco, così grande che altri draghi gli camminano sopra la schiena: fa esplodere i suoi piccoli.",
+"Erza Knightwalker":"L'Erza di Edolas: capitana spietata dell'esercito del re, combatte con una lancia.",
+"Lucy Ashley":"La Lucy di Edolas: dura e manesca, l'esatto opposto di Lucy.",
+"Faust":"Il re di Edolas: vuole rubare la magia di Earth Land. Padre di Mystogan.",
+"Sugarboy":"Capitano dell'esercito di Edolas: con la spada rende morbida ogni cosa.",
+"Hughes":"Capitano dell'esercito di Edolas: comanda le giostre del parco divertimenti magico.",
+"Byro":"Ministro di Edolas: lingua lunghissima che ruba la magia altrui.",
+"Rustyrose":"Membro dei Sette Parenti del Purgatorio di Grimoire Heart: dà vita a ciò che immagina.",
+"Kain Hikaru":"Membro dei Sette Parenti del Purgatorio: enorme, usa la magia delle bambole maledette.",
+"Yomazu":"Membro dei Sette Parenti del Purgatorio: piccolo spadaccino col volto da lucertola.",
+"Franmalth":"Demone di Tartaros, una specie di globo con gli occhi: assorbe anime e poteri.",
+"Torafuzar":"Demone di Tartaros: crea acqua velenosa e oscura. Ha un corpo d'acciaio.",
+"Seilah":"Demone di Tartaros: con le sue parole costringe gli altri a obbedire.",
+"Ezel":"Demone di Tartaros a sei braccia, ama combattere.",
+"Keyes":"Demone di Tartaros con il teschio: richiama i morti e li fa combattere.",
+"Tempester":"Demone di Tartaros: comanda le calamità del cielo.",
+"Ajeel Raml":"Uno degli Spriggan 12 dell'impero di Alvarez: controlla la sabbia e trasforma il deserto.",
+"Wall Eehto":"Uno degli Spriggan 12: un robot che trasforma il suo corpo in armi.",
+"Jacob Lessio":"Uno degli Spriggan 12: assassino che rende tutto invisibile.",
+"Bloodman":"Uno degli Spriggan 12: un mago a forma di scheletro avvolto nel nero.",
+"Neinhart":"Uno degli Spriggan 12: evoca guerrieri dal passato degli avversari.",
+"Warrod Sequen":"Uno dei Dieci Maghi Sacri di Fiore: vecchietto dalla testa verde che controlla la natura."
 },
 11061:{
 "Gon Freecss":[[0,"Ragazzino di 12 anni dell'Isola Balena, istinto da animale selvatico: vuole diventare Hunter per ritrovare suo padre Ging."],[2,"Ha imparato il Nen."],[4,"Ha creato il Jajanken: sasso, forbici, carta."]],
@@ -4506,7 +5086,35 @@ const BIO={21:{
 "Pariston Hill":"Il «Topo» dello Zodiaco, vicepresidente dell'Associazione: sorriso smagliante, ama farsi odiare.",
 "Ging Freecss":"Il padre di Gon: Hunter leggendario e introvabile, creatore di Greed Island.",
 "Mito Freecss":"La zia che ha cresciuto Gon sull'Isola Balena.",
-"Cluck":"Il «Gallo» dello Zodiaco, irascibile."
+"Cluck":"Il «Gallo» dello Zodiaco, irascibile.",
+"Ponzu":"Candidata all'Esame Hunter: combatte con le api nascoste nel cappello.",
+"Bodoro":"Candidato all'Esame Hunter: anziano maestro di arti marziali, serio e onesto.",
+"Kikyo Zoldyck":"La madre di Killua: porta un visore elettronico, strilla e adora la famiglia di assassini.",
+"Gotoh":"Il maggiordomo capo degli Zoldyck: freddo e abilissimo con le monete.",
+"Canary":"Giovane apprendista maggiordomo degli Zoldyck: fa la guardia con un bastone.",
+"Gido":"Lottatore della Torre Celeste con una gamba di legno: combatte con trottole.",
+"Riehlvelt":"Lottatore della Torre Celeste in sedia a rotelle: usa una frusta e cannoni ad aria.",
+"Sadaso":"Lottatore della Torre Celeste con un braccio solo e un altro braccio invisibile di aura.",
+"Melody":"Guardia del corpo della famiglia Nostrade insieme a Kurapika: sente il battito del cuore e suona il flauto.",
+"Basho":"Guardia del corpo della famiglia Nostrade: scrive haiku che si avverano.",
+"Squala":"Guardia del corpo della famiglia Nostrade che comanda i cani.",
+"Dalzollene":"Capo delle guardie del corpo della famiglia Nostrade.",
+"Abengane":"Giocatore di Greed Island: esorcista che lega le maledizioni ai Nen.",
+"Goreinu":"Giocatore di Greed Island che evoca due gorilla, uno bianco e uno nero.",
+"Binolt":"Assassino nascosto a Greed Island.",
+"Sub":"Uno dei Bombardieri di Greed Island, compagno di Genthru.",
+"Bara":"Uno dei Bombardieri di Greed Island, compagno di Genthru.",
+"Chimera Ant Queen":"La gigantesca Regina delle Formichimere: mangia ogni creatura e partorisce soldati sempre più forti.",
+"Meleoron":"Formichimera camaleonte: se trattiene il fiato nessuno può vederlo.",
+"Cheetu":"Formichimera ghepardo, il più veloce del suo esercito.",
+"Rammot":"Formichimera coniglio, arrogante e aggressivo.",
+"Palm Siberia":"Hunter allieva di Knov: piange e spia chiunque con la sua sfera di cristallo.",
+"Tsubone":"La severa governante degli Zoldyck: protegge Alluka con mille trasformazioni.",
+"Botobai Gigante":"Membro degli Zodiaci, l'élite della Hunter Association.",
+"Mizaistom Nana":"Membro degli Zodiaci: Hunter criminale, onesto e calmo.",
+"Saccho Kobayakawa":"Membro degli Zodiaci, sempre sorridente.",
+"Gel":"Membro degli Zodiaci, dal carattere aggressivo.",
+"Kanzai":"Membro degli Zodiaci, forte ma poco sveglio."
 },
 14719:{
 "Jonathan Joestar":"Gentiluomo inglese dell'Ottocento, erede dei Joestar: impara le Onde Concentriche per fermare il fratello adottivo Dio.",
@@ -4566,7 +5174,48 @@ const BIO={21:{
 "Weather Report":"Detenuto senza memoria che controlla il clima.",
 "Narciso Anasui":"Detenuto innamorato di Jolyne: Diver Down.",
 "Emporio Alniño":"Bambino nato e nascosto dentro il carcere: aiuta Jolyne.",
-"Enrico Pucci":"Cappellano del carcere e amico devoto di Dio: Whitesnake ruba ricordi e Stand sotto forma di dischi."
+"Enrico Pucci":"Cappellano del carcere e amico devoto di Dio: Whitesnake ruba ricordi e Stand sotto forma di dischi.",
+"Wang Chan":"Servitore cinese di Dio: ex venditore ambulante, viscido e crudele.",
+"Dire":"Maestro delle Onde Concentriche, amico di Zeppeli.",
+"Messina":"Maestro delle Onde Concentriche al servizio di Lisa Lisa, gemello di Loggins.",
+"Rubber Soul":"Utente Stand di Dio: copia l'aspetto delle persone con il suo Stand «Yellow Temperance».",
+"Steely Dan":"Utente Stand di Dio: vile, entra nel corpo altrui con il minuscolo Stand «Lovers».",
+"J. Geil":"Utente Stand di Dio, figlio di Enya: con «Hanged Man» si muove tra i riflessi.",
+"Gray Fly":"Utente Stand di Dio: con «Tower of Gray» attacca in aereo.",
+"Devo":"Utente Stand di Dio: più lo ferisci, più il suo Stand «Ebony Devil» si vendica.",
+"Midler":"Utente Stand di Dio: il suo Stand «High Priestess» si trasforma in ogni oggetto.",
+"Mariah":"Utente Stand di Dio: con «Bastet» magnetizza chi tocca la sua presa elettrica.",
+"Alessi":"Utente Stand di Dio: con «Sethan» fa tornare bambini.",
+"Chaka":"Utente Stand di Dio posseduto dalla spada maledetta «Anubis».",
+"Kenny G.":"Utente Stand di Dio: con «Tenore Sax» crea un labirinto di illusioni.",
+"Tonio Trussardi":"Cuoco italiano di Morioh: i suoi piatti guariscono ogni malanno.",
+"Toshikazu Hazamada":"Studente di Morioh: con lo Stand «Surface» copia l'aspetto degli altri.",
+"Mikitaka Hazekura":"Ragazzo che dice di essere un alieno: si trasforma in ogni oggetto.",
+"Yuya Fungami":"Motociclista di Morioh: con «Highway Star» rincorre e mangia le energie.",
+"Tamami Kobayashi":"Truffatore di Morioh con lo Stand «The Lock».",
+"Yoshihiro Kira":"Il fantasma del padre di Kira, che vive in una fotografia.",
+"Hayato Kawajiri":"Ragazzino di Morioh molto sveglio.",
+"Illuso":"Membro della squadra di assassini: con «Man in the Mirror» intrappola nel mondo dello specchio.",
+"Formaggio":"Membro della squadra di assassini: con «Little Feet» rimpicciolisce.",
+"Pesci":"Membro della squadra di assassini: con «Beach Boy» pesca le persone.",
+"Melone":"Membro della squadra di assassini: crea uno Stand figlio, «Baby Face».",
+"Squalo":"Sicario del boss: con «Clash» attacca da qualsiasi liquido.",
+"Tiziano":"Sicario del boss, compagno di Squalo: con «Talking Head» fa dire bugie.",
+"Sale":"Assassino in cerca del tesoro di Polpo: blocca le cose nell'aria.",
+"Mario Zucchero":"Assassino in cerca del tesoro di Polpo: affloscia le persone.",
+"Secco":"Sicario di Cioccolata: con «Oasis» nuota nella terra come nell'acqua.",
+"Vinegar Doppio":"Ragazzo timido che chiama il suo boss con telefoni immaginari.",
+"Gwess":"Detenuta di Green Dolphin che rimpicciolisce gli altri.",
+"Johngalli A":"Cecchino cieco al servizio di Pucci.",
+"Thunder McQueen":"Detenuto suicida: costringe chi gli sta vicino a fare come lui.",
+"Miraschon":"Detenuta che riscuote i debiti con lo Stand «Marilyn Manson».",
+"Lang Rangler":"Detenuto che toglie la gravità.",
+"Sports Maxx":"Detenuto che fa rivivere i morti.",
+"Viviano Westwood":"Guardia carceraria crudele che fa cadere verso il cielo.",
+"Kenzou":"Anziano maestro di arti marziali e astrologia.",
+"Ungalo":"Figlio di DIO: rende veri i personaggi di fantasia.",
+"Rikiel":"Figlio di DIO: comanda i «rod», creature volanti invisibili.",
+"Donatello Versus":"Figlio di DIO: fa rivivere ciò che è successo in un luogo."
 },
 16498:{
 "Eren Yeager":[[0,"Ragazzo impulsivo di Shiganshina: ha visto la madre divorata e ha giurato di sterminare tutti i giganti."],[1,"Ragazzo impulsivo che ha giurato di sterminare i giganti: scopre di potersi trasformare lui stesso in gigante.",1],[4,"Possiede il potere della Coordinata, che comanda i giganti."],[6,"Possessore del Gigante d'Attacco e del Fondatore: si è infiltrato a Marley, sempre più cupo e deciso ad «andare avanti».",1]],
@@ -4614,7 +5263,17 @@ const BIO={21:{
 "Frieda Reiss":"Sorellastra maggiore di Historia.",
 "Uri Reiss":"Fratello di Rod Reiss, legato a Kenny.",
 "Kiyomi Azumabito":"Ambasciatrice di Hizuru, nazione d'oriente legata alla famiglia di Mikasa.",
-"Dina Fritz":"Prima moglie di Grisha, di sangue reale: madre di Zeke."
+"Dina Fritz":"Prima moglie di Grisha, di sangue reale: madre di Zeke.",
+"Gunther Schultz":"Membro della squadra di Levi: calmo e affidabile.",
+"Eld Jinn":"Vice della squadra di Levi: ha già ucciso molti giganti.",
+"Rico Brzenska":"Capo squadra della Guarnigione, dura e decisa.",
+"Ian Dietrich":"Capo squadra della Guarnigione, ragionevole e coraggioso.",
+"Nanaba":"Soldata veterana del Corpo di Ricerca.",
+"Gelgar":"Soldato del Corpo di Ricerca, ama l'alcol.",
+"Hitch Dreyse":"Giovane della Polizia Militare, compagna di stanza di Annie.",
+"Marlo Freudenberg":"Giovane della Polizia Militare, onesto e testardo.",
+"Traute Caven":"Membro della squadra anti-uomo di Kenny.",
+"Niccolo":"Soldato di Marley, cuoco bravissimo."
 },
 30276:{
 "Saitama":[[0,"Eroe per hobby, pelato e annoiato: sconfigge chiunque con un solo pugno. La sua vera battaglia sono i saldi del supermercato."],[1,"Si è iscritto all'Associazione Eroi, partendo dalla classe C."]],
@@ -4664,7 +5323,25 @@ const BIO={21:{
 "Golden Ball":"Eroe di classe A che spara biglie d'oro con la fionda.",
 "Do-S":"Mostro frusta-in-mano che rende schiavi quelli che colpisce.",
 "Amai Mask":"Idol ed eroe numero 1 della classe A: bellissimo e spietato con i mostri.",
-"Bofoi":"Lo scienziato che sta dietro al robot Metal Knight."
+"Bofoi":"Lo scienziato che sta dietro al robot Metal Knight.",
+"Mosquito Girl":"Mostro donna-zanzara che succhia il sangue e diventa più forte.",
+"Beast King":"Uno dei mostri della Casa dell'Evoluzione: un leone gigante.",
+"Armored Gorilla":"Uno dei mostri della Casa dell'Evoluzione: un gorilla corazzato che parla per bene.",
+"Dr. Genus":"Lo scienziato capo della Casa dell'Evoluzione: crea mostri potenziati.",
+"Hammerhead":"Capo della Banda delle Teste Calve: indossa una tuta che lo rende fortissimo.",
+"Stinger":"Eroe di Classe A: combatte con una lancia a trapano.",
+"Okamaitachi":"Allieva di Atomic Samurai, rapidissima con la spada.",
+"Bushidrill":"Allievo di Atomic Samurai, spadaccino con una specie di trapano in testa.",
+"Iaian":"Allievo di Atomic Samurai, coperto da un'armatura.",
+"Spring Mustachio":"Eroe di Classe A con i baffi a molla, ottimo spadaccino.",
+"Death Gatling":"Eroe di Classe A: combatte con una mitragliatrice al braccio.",
+"Golden Sperm":"Mostro dell'Associazione dei Mostri, il più forte tra le cellule di Black Sperm.",
+"Overgrown Rover":"Il cane gigante e affettuoso dell'Associazione dei Mostri. Mangia di tutto.",
+"Nyan":"Mostro gatto dell'Associazione dei Mostri: rapidissimo con gli artigli.",
+"Fuhrer Ugly":"Mostro grasso dell'Associazione dei Mostri: pieno di grasso fino a scoppiare.",
+"Bug God":"Mostro insetto gigante dell'Associazione dei Mostri.",
+"Royal Ripper":"Mostro assassino dell'Associazione dei Mostri, dal volto mascherato.",
+"Choze":"Mostro pipistrello dell'Associazione dei Mostri, esperto di arti marziali."
 },
 30694:{
 "Goku":[[0,"Il Saiyan cresciuto sulla Terra, sempre a caccia di avversari più forti: ha raggiunto il Super Saiyan God."],[1,"Allenato da Whis, usa il Super Saiyan Blue."],[4,"Al Torneo del Potere risveglia l'Ultra Istinto."]],
@@ -4709,7 +5386,20 @@ const BIO={21:{
 "Bulma":"Geniale scienziata, moglie di Vegeta: l'unica che osa sgridare Beerus.",
 "Supreme Kai":"Il Kaiohshin dell'Universo 7: la sua vita è legata a quella di Beerus.",
 "Pan":"La figlia neonata di Gohan e Videl.",
-"Uub":"Ragazzino dal potere enorme, reincarnazione del Bu malvagio."
+"Uub":"Ragazzino dal potere enorme, reincarnazione del Bu malvagio.",
+"Master Roshi":"Il vecchio maestro di Goku e Crilin: un eremita pervertito, ma un esperto di arti marziali senza pari.",
+"Jaco":"Pattugliatore galattico piccolo e vanitoso, amico di Bulma.",
+"Shisami":"Soldato dell'esercito di Freezer, richiamato per la sua rinascita.",
+"Gowasu":"Il Kaiohshin dell'Universo 10, anziano e saggio: maestro di Zamasu.",
+"Belmod":"Dio della distruzione dell'Universo 11, che fa trucchi di magia.",
+"Kahseral":"Capo delle Pride Troopers dell'Universo 11, fortissimo e serio.",
+"Anilaza":"Gigante dell'Universo 3 nato dall'unione di più guerrieri.",
+"Obni":"Guerriero dell'Universo 10 mascherato, fortissimo e silenzioso.",
+"Saonel":"Guerriero namecciano dell'Universo 6: dentro di lui ci sono molti altri namecciani.",
+"Pirina":"Guerriero namecciano dell'Universo 6, compagno di Saonel.",
+"Jimeze":"Guerriero dell'Universo 2, si teletrasporta in un istante.",
+"Ganos":"Guerriero uccello dell'Universo 4: si trasforma e diventa sempre più veloce.",
+"Cocotte":"Guerriera dell'Universo 11 (Pride Troopers): crea dimensioni separate."
 },
 31964:{
 "Izuku Midoriya":[[0,"«Deku»: nato senza Quirk in un mondo di supereroi, riceve da All Might il potere One For All. Timido, prende appunti su tutto."],[3,"Usa il Full Cowling per muoversi senza rompersi le ossa."],[11,"Dentro il One For All si stanno risvegliando altri Quirk, come la Frusta Nera."],[13,"Ha lasciato la scuola per affrontare da solo i villain."]],
@@ -4773,7 +5463,7 @@ const BIO={21:{
 "Camie Utsushimi":"Studentessa dello Shiketsu svampita: illusioni.",
 "Fat Gum":"Eroe grassone di Osaka: assorbe i colpi nel grasso.",
 "Sir Nighteye":"Ex spalla di All Might: vede il futuro di chi tocca.",
-"Rappa":"Picchiatore degli Shie Hassaikai: pugni a raffica.",
+"Kendo Rappa":"Picchiatore degli Shie Hassaikai: pugni a raffica.",
 "Re-Destro":"Capo dell'Armata di Liberazione dei Quirk: lo stress lo rende più forte.",
 "Gigantomachia":"Gigante fedelissimo ad All For One.",
 "Lady Nagant":"Ex eroina cecchino evasa dal Tartaro.",
@@ -4783,7 +5473,29 @@ const BIO={21:{
 "Mt. Lady":"Eroina che diventa gigante, attenta all'immagine.",
 "Kamui Woods":"Eroe dal corpo di legno.",
 "Gang Orca":"Eroe orca dall'aspetto da villain.",
-"Nana Shimura":"La maestra di All Might, precedente portatrice del One For All."
+"Nana Shimura":"La maestra di All Might, precedente portatrice del One For All.",
+"Tetsutetsu Tetsutetsu":"Studente della 1-B: il corpo diventa d'acciaio. È la copia di Kirishima, e i due vanno d'accordissimo.",
+"Mei Hatsume":"Studentessa del corso di supporto: inventrice geniale, chiama le sue creazioni «bambini».",
+"Ibara Shiozaki":"Studentessa della 1-B: capelli fatti di liane. Gentile e religiosa.",
+"Pony Tsunotori":"Studentessa della 1-B arrivata dall'America: lancia le sue corna.",
+"Setsuna Tokage":"Studentessa della 1-B: il suo corpo si divide in tanti pezzi.",
+"Tensei Ida":"Ingenium, eroe famoso e fratello maggiore di Iida.",
+"Nomu (U.S.J.)":"Mostro creato dai cattivi per battere All Might: forza mostruosa e si rigenera.",
+"Hood":"Nomu di alto livello: parla e pensa, molto più forte dei normali Nomu.",
+"Tomoko Shiretoko":"Eroina delle Wild Wild Pussycats: vede la posizione di chiunque.",
+"Shino Sosaki":"Eroina e capo delle Wild Wild Pussycats: parla nella testa delle persone.",
+"Ryuko Tsuchikawa":"Eroina delle Wild Wild Pussycats: crea creature di terra.",
+"Yawara Chatora":"Eroe delle Wild Wild Pussycats, lottatore dal corpo elastico.",
+"Kota Izumi":"Bambino cugino di Mandalay: odia gli eroi.",
+"Seiji Shishikura":"Studente della Shiketsu: trasforma i corpi in polpette di carne.",
+"Yo Shindo":"Studente della Ketsubutsu: fa tremare il terreno.",
+"Hari Kurono":"Braccio destro di Overhaul: rallenta chiunque tocchi con le lancette dei capelli.",
+"Joi Irinaka":"Membro dello Shie Hassaikai: entra negli edifici e li modella come vuole.",
+"Hekiji Tengai":"Membro dello Shie Hassaikai: crea barriere impenetrabili.",
+"Tomoyasu Chikazoku":"Luogotenente dell'Esercito di Liberazione Paranormale: comanda manichini come soldati.",
+"Koku Hanabata":"Luogotenente dell'Esercito di Liberazione Paranormale: con la voce rafforza i suoi seguaci.",
+"Chitose Kizuki":"Luogotenente dell'Esercito di Liberazione Paranormale: fa esplodere tutto ciò che tocca.",
+"Geten":"Luogotenente dell'Esercito di Liberazione Paranormale: comanda il ghiaccio."
 },
 34572:{
 "Asta":[[0,"Orfano nato senza magia in un mondo dove tutti ce l'hanno: muscoli, urla e un grimorio a cinque foglie con spade anti-magia. Vuole diventare Imperatore Magico."],[5,"Nel suo grimorio vive un demone."],[6,"Ha stretto un patto con il suo demone Liebe."]],
@@ -4834,7 +5546,19 @@ const BIO={21:{
 "Zenon Zogratis":"Della Triade Oscura: magia delle ossa.",
 "Lucifero":"Il re dei demoni.",
 "Liebe":[[2,"La presenza oscura che vive nel grimorio a cinque foglie di Asta."],[6,"Il demone anti-magia del grimorio di Asta: ha stretto un patto con lui.",1]],
-"Lumiere Silvamillion Clover":"Il primo Imperatore Magico."
+"Lemiel Silvamillion Clover":"Il primo Imperatore Magico.",
+"Mars":"Mago del Reame di Diamante con due elementi, freddo e distaccato: combatte con cristalli e fuoco.",
+"Rades Spirito":"Mago del Reame di Spade espulso da Clover: riporta in vita i corpi come burattini.",
+"Sol Marron":"Membro delle Rose Azzurre devotissima al capitano Charlotte: magia della terra.",
+"Kirsch Vermillion":"Il fratello maggiore di Mimosa, bellissimo e innamorato di sé: magia dei fiori.",
+"Kiato":"Il fratello di Kahono: un ballerino velocissimo.",
+"En Ringard":"Mago dell'Alba Dorata con la magia della cenere.",
+"Kaiser Granvorka":"Vice capitano dei Leoni Cremisi, nobile e rispettato.",
+"Sekke Bronzazza":"Ragazzo arrogante e codardo, convinto di essere il rivale di Asta.",
+"Witch Queen":"La regina della Foresta delle Streghe: maga del sangue, astuta e potentissima.",
+"Megicula":"Diavolo che ha maledetto la regina del Reame di Cuori.",
+"Lolopechka":"La regina del Reame di Cuori: maga dell'acqua dall'aspetto dolce e un po' maldestro.",
+"Damnatio Kira":"Giudice del Regno di Clover che sentenzia tutto con la bilancia."
 },
 37521:{
 "Thorfinn":[[0,"Giovane vichingo islandese, figlio di Thors: segue la banda di Askeladd solo per ucciderlo in duello e vendicare il padre."],[2,"Ex guerriero ridotto a schiavo in una fattoria danese: svuotato, ha giurato di non usare più la violenza.",1],[3,"Ex guerriero che ha rinunciato alla violenza: vuole fondare una terra senza guerra né schiavi, Vinland.",1]],
@@ -4864,7 +5588,13 @@ const BIO={21:{
 "Helga":"Madre di Thorfinn.",
 "Gudrid":"Ragazza che sogna di navigare invece di sposarsi.",
 "Atli":"Membro della banda di Askeladd.",
-"Fox":"Guardia della fattoria di Ketil."
+"Fox":"Guardia della fattoria di Ketil.",
+"Halfdan":"Ricco capo islandese chiamato «Senza catene»: lega gli schiavi e i debitori.",
+"Bug-Eyes":"Ex mercante di schiavi dagli occhi sporgenti: si unisce al viaggio di Thorfinn.",
+"Sigvaldi":"Il capo dei Jomsvikinghi, anziano guerriero dai capelli bianchi.",
+"Vagn":"Guerriero dei Jomsvikinghi enorme e fortissimo.",
+"Baldr":"Giovane Jomsvikingo che diventa compagno di Thorfinn.",
+"Ivar":"Giovane vichingo pronto a combattere, arrivato con Thorfinn nella terra di Vinland."
 },
 38000:{
 "Tanjiro Kamado":[[0,"Ragazzo gentile dal fiuto eccezionale: la sua famiglia è stata sterminata da un demone. Ammazzademoni con la Respirazione dell'Acqua."],[3,"Usa anche la Danza del Dio del Fuoco tramandata dal padre."],[7,"Sulla fronte gli è comparso il Marchio."]],
@@ -4915,7 +5645,17 @@ const BIO={21:{
 "Spider Demon (Father)":"Il gigantesco «padre» della famiglia di Rui.",
 "Kamanue":"Una delle Lune Calanti.",
 "Rokuro":"Una delle Lune Calanti.",
-"Swamp Demon":"Demone che rapisce le ragazze trascinandole in una palude."
+"Swamp Demon":"Demone che rapisce le ragazze trascinandole in una palude.",
+"Shinjuro Rengoku":"Il padre di Rengoku, ex Hashira della Fiamma: ha smesso di combattere e passa le giornate a bere.",
+"Senjuro Rengoku":"Il fratellino gentile di Rengoku: vorrebbe diventare spadaccino come lui.",
+"Hinatsuru":"Una delle tre mogli di Tengen Uzui, kunoichi esperta di armi da lancio.",
+"Suma":"Una delle tre mogli di Tengen Uzui, kunoichi allegra e piagnona.",
+"Makio":"Una delle tre mogli di Tengen Uzui, kunoichi dal carattere focoso.",
+"Spider Demon (Mother)":"Demone della famiglia di ragni del Monte Natagumo: comanda i corpi con fili invisibili.",
+"Spider Demon (Son)":"Demone della famiglia di ragni del Monte Natagumo: trasforma le persone in ragni.",
+"Spider Demon (Daughter)":"Demone della famiglia di ragni del Monte Natagumo: bozzoli che sciolgono chi c'è dentro.",
+"Wakuraba":"Una delle Lune Inferiori dei Dodici Kizuki, i demoni più forti di Muzan.",
+"Mukago":"Una delle Lune Inferiori dei Dodici Kizuki, i demoni più forti di Muzan."
 },
 40748:{
 "Yuji Itadori":[[0,"Liceale dalla forza sovrumana: ha ingoiato un dito di Sukuna e ora lo ospita nel corpo. Condannato a morte, ma solo dopo averli mangiati tutti."],[3,"Ha messo a segno il suo primo Black Flash."],[7,"Si porta il peso della strage di Shibuya."]],
@@ -4924,13 +5664,13 @@ const BIO={21:{
 "Satoru Gojo":[[0,"Lo stregone più forte: benda sugli occhi, Infinito e Sei Occhi. Insegnante svitato dei protagonisti."],[6,"Lo stregone più forte: a Shibuya è stato sigillato nel Confine della Prigione.",1],[8,"Lo stregone più forte: liberato dal sigillo, sfida Sukuna.",1]],
 "Sukuna":[[0,"Il Re delle Maledizioni, vissuto mille anni fa: i suoi venti diti sono sparsi e vive nel corpo di Yuji."],[8,"Il Re delle Maledizioni, ora con un corpo tutto suo: affronta gli stregoni a Shinjuku.",1]],
 "Kento Nanami":"Ex impiegato tornato stregone: serio, odia gli straordinari. Mentore di Yuji.",
-"Maki Zen'in":[[3,"Studentessa del secondo anno senza energia malefica: maestra di armi maledette."],[7,"Ha perso ogni energia malefica guadagnando un corpo sovrumano."]],
+"Maki Zenin":[[3,"Studentessa del secondo anno senza energia malefica: maestra di armi maledette."],[7,"Ha perso ogni energia malefica guadagnando un corpo sovrumano."]],
 "Toge Inumaki":"Studente del secondo anno: la sua parola è un ordine, quindi parla solo con ingredienti degli onigiri.",
 "Panda":"Studente del secondo anno: un panda. Parlante.",
 "Yuta Okkotsu":[[3,"Studente del secondo anno di grado speciale, in missione all'estero."],[7,"Stregone di grado speciale tornato dall'estero: legato allo spirito di Rika, copia le tecniche.",1]],
 "Aoi Todo":"Studente di Kyoto, montagna di muscoli: batte le mani e scambia le posizioni. Chiama Yuji «fratello».",
 "Noritoshi Kamo":"Studente di Kyoto ed erede del clan Kamo: manipola il sangue.",
-"Mai Zen'in":"Studentessa di Kyoto, sorella gemella di Maki: pistola.",
+"Mai Zenin":"Studentessa di Kyoto, sorella gemella di Maki: pistola.",
 "Momo Nishimiya":"Studentessa di Kyoto che vola su una scopa.",
 "Kasumi Miwa":"Studentessa di Kyoto, spadaccina normale e fan di Gojo.",
 "Kokichi Muta":"«Mechamaru»: studente di Kyoto che combatte tramite un robot.",
@@ -4952,10 +5692,10 @@ const BIO={21:{
 "Shoko Ieiri":"Medico della scuola: cura con la Tecnica Inversa.",
 "Kiyotaka Ijichi":"Assistente stressato della scuola.",
 "Mei Mei":"Stregona di primo grado che lavora solo per soldi: corvi.",
-"Naoya Zen'in":"Arrogante erede del clan Zen'in.",
-"Naobito Zen'in":"Capo del clan Zen'in, beve e va velocissimo.",
-"Jinichi Zen'in":"Membro del clan Zen'in.",
-"Ogi Zen'in":"Padre di Maki e Mai.",
+"Naoya Zenin":"Arrogante erede del clan Zen'in.",
+"Naobito Zenin":"Capo del clan Zen'in, beve e va velocissimo.",
+"Jinichi Zenin":"Membro del clan Zen'in.",
+"Ogi Zenin":"Padre di Maki e Mai.",
 "Hajime Kashimo":"Stregone di 400 anni fa reincarnato: elettricità.",
 "Hiromi Higuruma":"Avvocato disilluso: il suo Dominio è un tribunale.",
 "Fumihiko Takaba":"Comico fallito: ciò che trova divertente diventa reale.",
@@ -4976,7 +5716,26 @@ const BIO={21:{
 "Haruta Shigemo":"Utilizzatore di maledizioni viscido e fortunato.",
 "Juzo Kumiya":"Utilizzatore di maledizioni che crea oggetti dai corpi.",
 "Miguel":"Stregone africano ex seguace di Geto.",
-"Larue":"Ex seguace di Geto."
+"Larue":"Ex seguace di Geto.",
+"Wasuke Itadori":"Il nonno di Yuji: burbero ma affezionato, ha cresciuto il nipote.",
+"Arata Nitta":"Studente dell'Istituto di Kyoto: la sua tecnica ferma il peggioramento delle ferite.",
+"Akari Nitta":"Assistente dell'Istituto: accompagna gli stregoni in missione.",
+"Yu Haibara":"Studente dell'Istituto ai tempi di Gojo, allegro compagno di Nanami.",
+"Mimiko Hasaba":"Una delle due sorelle che vivono con Geto.",
+"Nanako Hasaba":"Una delle due sorelle che vivono con Geto.",
+"Mahoraga":"Il generale divino, il più potente degli spiriti di Megumi: nessuno è mai riuscito a domarlo. Si adatta a ogni attacco.",
+"Ogami":"Anziana sciamana: richiama i morti nel corpo del nipote.",
+"Jiro Awasaka":"Maledizione umana di Shibuya: più forte è il colpo, meno lo ferisce.",
+"Tengen":"Lo stregone immortale che protegge le barriere del Giappone e l'Istituto.",
+"Dabura Karaba":"Giocatore del Culling Game, guerriero misterioso e potente.",
+"Kurourushi":"Maledizione a forma di scarafaggio gigante: comanda sciami di insetti.",
+"Remi":"Giocatrice del Culling Game, astuta e bugiarda.",
+"Rozetsu":"Antico stregone tornato in vita nel Culling Game: controlla gli spiriti.",
+"Iori Hazenoki":"Giocatore del Culling Game: fa esplodere i suoi capelli.",
+"Haba":"Antico stregone tornato in vita nel Culling Game: combatte con la tecnica della paralisi.",
+"Hagane Daido":"Antico samurai tornato in vita nel Culling Game: forte, onorevole.",
+"Dhruv Lakdawalla":"Antico stregone tornato in vita nel Culling Game: comanda shikigami che tracciano territori.",
+"Rokujushi Miyo":"Giocatore del Culling Game: lottatore di sumo che combatte con le regole del sumo."
 },
 44511:{
 "Denji":[[0,"Ragazzo poverissimo che si è fuso col suo cane-diavolo Pochita: tirando la cordicella sul petto diventa Chainsaw Man. Sogna solo una vita normale."],[1,"Lavora per la Pubblica Sicurezza agli ordini di Makima."]],
@@ -5012,7 +5771,11 @@ const BIO={21:{
 "Tolka":"Apprendista di Santa Claus.",
 "Hirofumi Yoshida":"Liceale cacciatore privato: Diavolo Polpo.",
 "Typhoon Devil":"Diavolo del Tifone.",
-"Spider Devil":"Diavolo Ragno."
+"Spider Devil":"Diavolo Ragno.",
+"Long":"Assassino cinese, uno dei compagni di Quanxi.",
+"Pingtsi":"Una delle compagne demoniache di Quanxi.",
+"Cosmo":"Una delle compagne demoniache di Quanxi: dice soltanto «Halloween».",
+"Hell Devil":"Il diavolo dell'Inferno: due braccia gigantesche dal cielo che portano via le persone."
 },
 52299:{
 "Sung Jinwoo":[[0,"Il «Cacciatore più debole dell'umanità»: grado E, rischia la vita nei dungeon per pagare le cure della madre."],[1,"Ex cacciatore più debole: dopo il Dungeon doppio è l'unico a poter salire di livello grazie a un «Sistema».",1],[2,"Cacciatore con un Sistema che lo fa salire di livello: ora è un Negromante che arruola le ombre dei nemici uccisi.",1],[5,"Riconosciuto come cacciatore di grado S."],[6,"È il Monarca delle Ombre.",1]],
@@ -5030,10 +5793,10 @@ const BIO={21:{
 "Kang Taeshik":"Ispettore dell'Associazione, grado B.",
 "Hwang Dongsuk":"Capo di una squadra d'assalto che sacrifica i più deboli.",
 "Lee Joohee":"Guaritrice di grado B amica di Jinwoo.",
-"Song Chiyul":"Anziano cacciatore di grado C.",
+"Song Chi-Yul":"Anziano cacciatore di grado C.",
 "Kim Chul":"Cacciatore di grado A della Tigre Bianca.",
 "Ma Dongwook":"Cacciatore di grado S, tank.",
-"Min Byung-Gu":"Guaritore di grado S.",
+"Min Byung-Gyu":"Guaritore di grado S.",
 "Igris":"Il cavaliere rosso: la prima grande ombra di Jinwoo.",
 "Beru":"Ombra formica.",
 "Iron":"Ombra in armatura.",
@@ -5050,12 +5813,23 @@ const BIO={21:{
 "Park Heejin":"Cacciatrice.",
 "Kim Sangshik":"Cacciatore di grado D.",
 "Sung Jinah":"Sorella minore di Jinwoo.",
-"Lim Taegyu":"Cacciatore di grado S, arciere.",
+"Lim Tae-Gyu":"Cacciatore di grado S, arciere.",
 "Ant King":"La formica mutante più forte dell'isola di Jeju.",
 "Cerberus":"Il cane a tre teste a guardia del Castello dei demoni.",
 "Kargalgan":"Sciamano capo degli Alti Orchi.",
 "Vulcan":"Demone guardiano del Castello.",
-"Querehsha":"Monarca delle Piaghe."
+"Querehsha":"Monarca delle Piaghe.",
+"Sung Il-Hwan":"Il padre di Jinwoo, cacciatore di rango S scomparso dieci anni fa in un dungeon.",
+"Yuri Orloff":"Cacciatore russo di livello nazionale.",
+"Lennart Niermann":"Cacciatore tedesco di livello nazionale.",
+"Siddharth Bachchan":"Cacciatore indiano di livello nazionale.",
+"Adam White":"Agente americano del Bureau dei Cacciatori: ingaggia i cacciatori migliori.",
+"Ant Queen":"La regina delle formiche dell'Isola di Jeju: comanda e partorisce l'esercito.",
+"Rakan":"Il Monarca delle Zanne, re delle bestie.",
+"Sillad":"Il Monarca della Brina, il re degli elfi del ghiaccio.",
+"Tarnak":"Il Monarca del Corpo d'Acciaio.",
+"Legia":"Il Monarca dell'Inizio, re dei giganti.",
+"Yogumunt":"Il Monarca della Trasformazione, il re dei demoni mutaforma."
 },
 52991:{
 "Frieren":[[0,"Maga elfa millenaria del gruppo dell'Eroe che sconfisse il Re Demone: dopo la morte di Himmel viaggia per capire gli umani. Colleziona incantesimi inutili."],[1,"Per i demoni è «Frieren la Sterminatrice»."]],
@@ -5091,7 +5865,11 @@ const BIO={21:{
 "Kraft":"Monaco guerriero elfo incontrato nel nord.",
 "Macht":"Macht dell'Oro, uno dei Sette Saggi: trasforma tutto in oro.",
 "Solitär":"Demone studiosa degli umani.",
-"Revolte":"Generale demone dalle quattro spade."
+"Revolte":"Generale demone dalle quattro spade.",
+"Demon King":"Il Re dei Demoni, sconfitto ottant'anni fa da Himmel, Frieren, Heiter ed Eisen.",
+"Hero of the South":"L'eroe più forte dell'umanità, prima di Himmel: vede il futuro.",
+"Graf Granat":"Il conte di Granat, signore della città assediata dai demoni di Aura.",
+"Glück":"Il signore della città di Äußerst, che governa d'accordo con il demone Macht."
 }};
 function bioOf(c){
   const m=/^d(\d+)_(\d+)$/.exec(c.id);
@@ -5139,7 +5917,8 @@ async function bioFetch(c){
 const bioHTML=c=>{const btn='<span class="bioMore" role="button" aria-label="Chi &egrave;? Tocca per leggere"></span>';if(BIOREM.test(c.id)){const t=BIOX[c.id];return `<p class="bio" data-bio="${esc(c.id)}">${t!=null?esc(t||'Non ho trovato una descrizione di questo personaggio.'):'Cerco chi è…'}</p>${btn}`}const t=bioOf(c);return t?`<p class="bio">${esc(t)}</p>${btn}`:''};
 /* immagini fissate a mano: quando la pagina della wiki porta all'aspetto sbagliato (per esempio Ryuma da vivo, mai visto nell'anime fin lì) */
 const IMGFIX={onepiece:{'Ryuma':'File:Ryuma (Zombie) Anime Infobox.png','Lola':'File:Lola Anime Concept Art.png'},
-  myheroacademia:{'Endeavor':'File:Enji Todoroki Second Hero Costume (Anime).png','Mirko':'File:Rumi Usagiyama Hero Costume Full (Anime).png'}};
+  myheroacademia:{'Endeavor':'File:Enji Todoroki Second Hero Costume (Anime).png','Mirko':'File:Rumi Usagiyama Hero Costume Full (Anime).png'},
+  fairytail:{'Gemini':'File:Gemi & Mini proposal.PNG','Erza Knightwalker':"File:Knightwalker's former appearance.png",'Mest Gryder':'File:Mest X784 infobox pic proposal.png','Yukino Agria':"File:Yukino's appearance.png",'Hughes':'File:Hughes prop.png'}};
 /* aspetto «di prima» scelto a mano (controllo del 9 dic): sulla wiki l'immagine principale è già quella dopo il salto temporale
    e non c'è un file «Pre Timeskip» da trovare in automatico */
 /* immagine diversa PRIMA di un certo arco: [arco, file] (file null = nessuna immagine senza spoiler: si mostra l'iniziale).
@@ -5150,7 +5929,7 @@ const ARCIMG={onepiece:{'Alvida':[5,null],'Kozuki Momonosuke':[30,'File:Momonosu
      Zeke: prima del Ritorno a Shiganshina si vede solo come Gigante Bestia */
   naruto:{'Obito Uchiha':[8,'File:Obito as the Masked Man.png']},
   // JJK, Maki e Mai: l'immagine principale è della 3ª stagione (Maki ustionata): prima del Culling Game un'immagine della 1ª
-  'jujutsu-kaisen':{'Sukuna':[8,'https://s4.anilist.co/file/anilistcdn/character/large/b133701-rCQuDpHr3UZL.png'],"Maki Zen'in":[7,"File:Maki Zen'in (Anime 2).png"],"Mai Zen'in":[7,'File:Mai taunts her rivals from Tokyo (Anime).png']},
+  'jujutsu-kaisen':{'Sukuna':[8,'https://s4.anilist.co/file/anilistcdn/character/large/b133701-rCQuDpHr3UZL.png'],"Maki Zenin":[7,"File:Maki Zen'in (Anime 2).png"],"Mai Zenin":[7,'File:Mai taunts her rivals from Tokyo (Anime).png']},
   attackontitan:{'Zeke Yeager':[5,'File:Beast Titan character image (Zeke Yeager).png']}};
 const PREFIX={onepiece:{'Pell':'File:Pell Anime Concept Art.png','Chaka':'File:Chaka Anime Concept Art.png','Hina':"File:Hina's Outfit at Marineford.png",'Nezumi':'File:Nezumi Anime Concept Art.png','Fullbody':'File:Fullbody Portrait.png'}};
 function whoHTML(c){
@@ -5947,7 +6726,7 @@ const QC=(()=>{
 window.__asta={QC,bioClean,toIt,BIOX,get st(){return st},end,judgePrompt,doAct,spin,broadcast,dbPool,lvAt,imgScore,eraOf,dbLoadImgs,imgsOf,curveG,powPts,fileOf,isLate,usePre,postOf,storeGame,gamesIdx,downloadGame,loadGame,dbImg,DB,simScore};
 render();
 handleHash();
-const BUILD='2026-12-10a';
+const BUILD='2026-12-10b';
 /* Tocchi sicuri: se un tasto si e' appena spostato (lo schermo si e' aggiornato e ha spinto giu' o su i tasti)
    oppure sotto il dito e' cambiato tasto tra quando lo appoggi e quando lo alzi, quel tocco non conta:
    cosi' non si preme per sbaglio il tasto che e' scivolato al posto di quello voluto. */
